@@ -61,17 +61,19 @@ Install the optional training dependencies in a virtual environment:
 
        python -m pip install -e ".[dev,training]"
 
-Create a local data folder and prepare a UTF-8 text file using text that you own, have permission to use, or that has an appropriate licence. The prototype does not download or collect a dataset. Keep private or licensed training files out of Git. The starter context length needs roughly 1.5 KB just to make a valid train/validation split; that is enough only to test the pipeline, not to teach a capable model.
+Prepare a small training corpus using the dataset helper. TinyStories is a synthetic short-story dataset designed for small-language-model research. Its Hugging Face card lists the CDLA-Sharing-1.0 agreement; read [the agreement](https://cdla.dev/sharing-1-0/) before using the data. The helper requires an explicit `--accept-license` acknowledgement, streams examples, saves a licence/provenance metadata file, and defaults to an 8 MiB sample rather than downloading the full dataset.
 
-       mkdir data\training
+       python -m pip install -e ".[data,training]"
+       silk-prepare-tinystories --accept-license --max-bytes 8388608
 
-Save the text as `data/training/corpus.txt`, then run:
+This writes `data/training/tinystories.txt` and `data/training/tinystories.txt.metadata.json`. The data folder is ignored by Git. Preserve the metadata and follow the dataset terms if you publish any received or enhanced data.
 
-       silk-train --data data/training/corpus.txt --steps 200 --output checkpoints/silk-tiny-cpu.pt
+Then train the model:
 
-Equivalent module command:
+       silk-train --data data/training/tinystories.txt --steps 200 --output checkpoints/silk-tiny-cpu.pt
 
-       python -m silk.training.train_tiny --data data/training/corpus.txt --steps 200
+The resulting model will initially learn patterns in short English stories. It will not learn broad knowledge or become a ChatGPT-like assistant from this dataset. For details, see [docs/DATASETS.md](docs/DATASETS.md).
+
 
 The trainer uses four CPU threads, a small batch, gradient accumulation, a 90/10 train/validation split, and a 32 MiB corpus-size cap. It prints training and validation loss and writes a checkpoint containing the model configuration, weights, optimizer state, tokenizer identifier, and experiment metadata.
 
