@@ -64,7 +64,10 @@ This is the long-term research path toward SILK's own trained model weights. It 
 - [ ] Publish a data-sourcing, licensing, privacy, and retention policy.
 - [ ] Build a documented, deduplicated corpus with provenance and held-out evaluation data.
 - [ ] Design and test a tokenizer for the target corpus and language mix.
-- [ ] Implement a small decoder-only Transformer and test causal attention, loss, checkpointing, and reproducibility.
+- [x] Implement a small byte-level decoder-only Transformer with causal attention, next-token loss, and a tested forward path.
+- [x] Add a bounded CPU trainer with gradient accumulation, train/validation loss, and atomic model/optimizer checkpoint output.
+- [x] Record the owner-provided laptop hardware profile and use conservative CPU-first settings.
+- [ ] Benchmark training throughput, peak memory, and repeatability on the owner\u2019s actual laptop.
 - [ ] Profile training throughput, memory, storage, and cost on the actual local machine.
 - [ ] Scale pretraining only after a measured compute and data-feasibility review.
 - [ ] Add supervised post-training and safety evaluation.
