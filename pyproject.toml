@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "silk-agent-runtime"
-version = "0.1.0"
-description = "A safety-first, persistent runtime for long-horizon AI tasks."
+version = "0.2.0"
+description = "A local-first, safety-oriented agent runtime with structured reasoning."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Not yet selected" }
 authors = [{ name = "SILK contributors" }]
-keywords = ["agents", "AI", "autonomy", "safety", "planning", "memory"]
+keywords = ["agents", "AI", "reasoning", "local-inference", "safety", "planning", "memory"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
