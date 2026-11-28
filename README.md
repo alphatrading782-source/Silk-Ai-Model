@@ -2,7 +2,7 @@
 
 A research project exploring reliable, safety-oriented long-horizon AI systems.
 
-SILK aims to develop its own reasoning architecture, memory, task orchestration, and eventually its own trained language model. This repository is early-stage research and engineering. Version 0.3 adds deterministic answer checks and a repeatable local benchmark scaffold. SILK does not yet contain SILK-trained foundation-model weights and has not demonstrated frontier-model-level capability.
+SILK aims to develop its own reasoning architecture, memory, task orchestration, and ultimately its own trained language model. This repository is early-stage research. It now includes an experimental decoder-only Transformer and an optional CPU training path, but SILK has not yet produced a trained general-purpose assistant or demonstrated frontier-model-level capability.
 
 ## What this repository contains
 
@@ -10,12 +10,11 @@ SILK aims to develop its own reasoning architecture, memory, task orchestration,
 - A loopback-only Ollama adapter for local inference (default).
 - An optional OpenAI-compatible adapter, enabled only by explicit configuration.
 - A three-stage reasoning pipeline: analysis, critique, and synthesis.
-- Strict JSON schema validation and bounded input/output sizes for reasoning stages.
-- Deterministic verification checks (exact match, substring, regex, JSON validity, numeric equality).
-- A repeatable benchmark runner and a small deterministic smoke-test suite.
+- Deterministic verification checks and a repeatable reasoning benchmark scaffold.
+- An experimental byte-level decoder-only Transformer initialized from random weights.
+- An optional CPU trainer that saves model and optimizer checkpoints.
 - A persistent SQLite store for tasks, messages, events, and notes.
-- A bounded agent loop with an explicit tool allowlist.
-- Human approval before the included state-changing note tool runs.
+- A bounded agent loop with an explicit tool allowlist and human approval for the included write tool.
 - Unit tests and an offline runtime demo.
 
 ## Quick start: local inference
@@ -30,21 +29,10 @@ Requires Python 3.10 or newer and a running Ollama installation.
 3. Create and activate a Python environment, then install SILK:
 
        python -m venv .venv
-       source .venv/bin/activate
+       .venv\Scripts\activate
        python -m pip install -e ".[dev]"
 
-   On Windows, activate with:
-
-       .venv\Scripts\activate
-
-4. Set the local model name:
-
-   macOS/Linux:
-
-       export SILK_MODEL_BACKEND=ollama
-       export SILK_LOCAL_MODEL=YOUR_MODEL_NAME
-
-   Windows PowerShell:
+4. Set the local model name in Windows PowerShell:
 
        $env:SILK_MODEL_BACKEND = "ollama"
        $env:SILK_LOCAL_MODEL = "YOUR_MODEL_NAME"
@@ -57,17 +45,35 @@ Requires Python 3.10 or newer and a running Ollama installation.
 
        silk think "Explain how to organize a small research project."
 
-6. Run a local benchmark:
+6. Run the local reasoning benchmark:
 
        python -m silk.reasoning.benchmark --trials 3 --output reports/local-run.json
 
-   The runner uses the configured local model by default. It reports deterministic check scores and elapsed time. The included suite is a smoke test, not a general-intelligence benchmark.
+   The included suite is a smoke test, not a general-intelligence benchmark.
 
-7. Run a persistent agent task:
+## Train the first SILK model prototype
 
-       silk run "Read the project notes and summarize what is known about SILK."
+The first independent model experiment is a randomly initialized, byte-level, decoder-only Transformer. Its default configuration has approximately **4.9 million parameters**, 6 layers, width 256, 4 attention heads, and a context length of 128.
 
-See docs/LOCAL_MODELS.md for model setup, settings, and limitations.
+On the project owner's laptop (i7-1165G7, 16 GB RAM, Intel Iris Xe), training is deliberately CPU-only. This avoids relying on unvalidated integrated-GPU acceleration.
+
+Install the optional training dependencies in a virtual environment:
+
+       python -m pip install -e ".[dev,training]"
+
+Prepare a UTF-8 text file using text that you own, have permission to use, or that has an appropriate licence. The prototype does not download or collect a dataset. Keep private or licensed training files out of Git. Then run:
+
+       silk-train --data data/training.txt --steps 200 --output checkpoints/silk-tiny-cpu.pt
+
+Equivalent module command:
+
+       python -m silk.training.train_tiny --data data/training.txt --steps 200
+
+The trainer uses four CPU threads, a small batch, gradient accumulation, a 90/10 train/validation split, and a 32 MiB corpus-size cap. It prints training and validation loss and writes a checkpoint containing the model configuration, weights, optimizer state, tokenizer identifier, and experiment metadata.
+
+**This is a pipeline and architecture experiment, not a useful ChatGPT replacement.** A small corpus will overfit, and byte-level modeling is a deliberately simple first tokenizer. A tiny model trained on one laptop will not approach frontier capability. The next steps are to validate throughput and memory, establish data provenance, improve tokenization, and scale experiments only when compute permits.
+
+See [docs/HARDWARE_PROFILE.md](docs/HARDWARE_PROFILE.md) and [docs/MODEL_RESEARCH_PLAN.md](docs/MODEL_RESEARCH_PLAN.md).
 
 ## Reasoning architecture
 
@@ -79,7 +85,7 @@ The reasoning controller is owned by SILK and uses three explicit stages:
 
 The stage sequence, schemas, result statuses, and validation live in this repository. The local model generates language for each stage. The critique uses the same configured model and is not an independent factual verifier. The reported verification status remains not_verified until checks are actually run.
 
-See docs/REASONING.md, docs/VERIFICATION.md, docs/MODEL_RESEARCH_PLAN.md, and docs/ARCHITECTURE.md.
+See docs/REASONING.md, docs/VERIFICATION.md, docs/ARCHITECTURE.md, and docs/ROADMAP.md.
 
 ## Local model and data boundary
 
@@ -87,28 +93,25 @@ The default backend is Ollama at http://127.0.0.1:11434. The adapter accepts onl
 
 An OpenAI-compatible backend is available only when SILK_MODEL_BACKEND=openai-compatible is set explicitly. That mode may send prompts to the configured server and should not be used for strict local-only workloads.
 
+The experimental SILK Transformer has its own randomly initialized weights and CPU trainer; it is not yet integrated as a general-purpose replacement for the Ollama inference adapter.
+
 ## Existing runtime safety controls
 
 The model cannot call arbitrary Python, run shell commands, or access arbitrary network endpoints through the runtime. It can only request registered tools. The starter write_note tool requires human approval. Each runtime invocation has iteration and time budgets.
 
 These controls are an initial engineering layer, not a complete safety guarantee. See docs/SAFETY.md.
 
-## Project direction
-
-The selected development direction is:
-
-- Intelligence approach: develop SILK-owned reasoning and ultimately SILK's own trained model weights.
-- First capability priority: reasoning and problem solving.
-- Deployment: local-first inference.
-
-The long-term research target is to become competitive with leading general-purpose models on clearly defined tasks. This is an aspiration, not a claim about current capability. A reasoning controller around an existing model is not the same as a SILK-trained foundation model. Training from scratch requires a documented data pipeline, tokenizer, model architecture, compute plan, reproducible experiments, held-out evaluations, and safety testing. See docs/MODEL_RESEARCH_PLAN.md and docs/ROADMAP.md.
-
 ## Development
 
-Install development dependencies and run:
+Install the standard development dependencies and run the full test suite:
 
     python -m pip install -e ".[dev]"
     pytest -q
+
+To run the optional Transformer tests and CPU trainer, install the `training` extra as well:
+
+    python -m pip install -e ".[dev,training]"
+    pytest -q tests/test_byte_tokenizer.py tests/test_tiny_transformer.py
 
 Run the deterministic offline demo:
 
