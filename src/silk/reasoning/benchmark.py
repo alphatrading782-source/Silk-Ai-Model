@@ -49,6 +49,19 @@ def load_tasks(path: str | Path) -> list[dict[str, Any]]:
         for check in checks:
             if not isinstance(check, dict) or set(check) != {"name", "type", "expected"}:
                 raise ValueError(f"Task {task_id} contains an invalid check schema.")
+            if not isinstance(check["name"], str) or not check["name"].strip():
+                raise ValueError(f"Task {task_id} has a check with an invalid name.")
+            if check["type"] not in {"equals", "contains", "regex", "json_valid", "numeric_equals"}:
+                raise ValueError(f"Task {task_id} uses an unsupported check type.")
+            if check["type"] in {"contains", "regex"} and not isinstance(check["expected"], str):
+                raise ValueError(f"Task {task_id} check '{check['name']}' requires a string expected value.")
+            if check["type"] == "numeric_equals" and (
+                isinstance(check["expected"], bool)
+                or not isinstance(check["expected"], (int, float))
+            ):
+                raise ValueError(f"Task {task_id} check '{check['name']}' requires a numeric expected value.")
+            if check["type"] == "json_valid" and check["expected"] is not None:
+                raise ValueError(f"Task {task_id} JSON-valid check must have expected=null.")
     return tasks
 
 
@@ -150,7 +163,9 @@ def main() -> int:
         report = run_benchmark(build_model_adapter(), tasks, trials=args.trials)
         rendered = json.dumps(report, ensure_ascii=False, indent=2)
         if args.output:
-            Path(args.output).write_text(rendered + "\n", encoding="utf-8")
+            output_path = Path(args.output)
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            output_path.write_text(rendered + "\n", encoding="utf-8")
         print(rendered)
         return 0
     except (RuntimeError, ValueError, OSError) as exc:
