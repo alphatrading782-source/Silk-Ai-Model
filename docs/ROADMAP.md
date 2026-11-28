@@ -62,7 +62,8 @@ This is the long-term research path toward SILK's own trained model weights. It 
 
 - [ ] Define target capabilities, model-size experiments, and hardware constraints.
 - [ ] Publish a data-sourcing, licensing, privacy, and retention policy.
-- [ ] Build a documented, deduplicated corpus with provenance and held-out evaluation data.
+- [x] Add a bounded streaming TinyStories sample-preparation utility with explicit CDLA-Sharing-1.0 acknowledgement and source/licence metadata.
+- [ ] Build a broader documented, deduplicated corpus with provenance and held-out evaluation data.
 - [ ] Design and test a tokenizer for the target corpus and language mix.
 - [x] Implement a small byte-level decoder-only Transformer with causal attention, next-token loss, and a tested forward path.
 - [x] Add a bounded CPU trainer with gradient accumulation, train/validation loss, and atomic model/optimizer checkpoint output.
