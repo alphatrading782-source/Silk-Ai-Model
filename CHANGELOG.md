@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 — first SILK model prototype
+
+- Added a randomly initialized byte-level decoder-only Transformer with causal self-attention and next-byte loss.
+- Added a UTF-8 byte tokenizer, CPU-first training loop, bounded local corpus loader, gradient accumulation, validation loss reporting, and atomic checkpoints.
+- Added optional PyTorch training dependencies and the `silk-train` command.
+- Added model, causality, tokenizer, and checkpoint round-trip tests.
+- Documented the supplied i7-1165G7 / 16 GB RAM / Intel Iris Xe hardware profile and conservative CPU settings.
+- Explicitly documented that this is an experimental prototype, not a frontier-capable assistant.
+
 ## 0.3.0 — deterministic verification and benchmark scaffold
 
 - Added bounded deterministic checks for exact text, substring, regex, JSON validity, and numeric equality.
