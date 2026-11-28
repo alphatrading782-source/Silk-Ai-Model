@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1 — licensed starter data workflow
+
+- Added a bounded TinyStories streaming preparation command with an explicit CDLA-Sharing-1.0 acknowledgement.
+- Added dataset provenance/licence metadata output and tests for size bounds and whole-story writes.
+- Documented that this small story dataset is only a pipeline experiment, not broad assistant training data.
+
 ## 0.4.0 — first SILK model prototype
 
 - Added a randomly initialized byte-level decoder-only Transformer with causal self-attention and next-byte loss.
