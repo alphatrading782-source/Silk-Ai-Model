@@ -25,6 +25,12 @@ This roadmap records implemented work separately from research goals. A feature 
 
 ## Milestone 2 — reasoning reliability and verification
 
+- [x] Add bounded deterministic checks for exact text, substring, regex, JSON validity, and numeric equality.
+- [x] Add batch verification summaries and tests.
+- [x] Document verification limitations and scope.
+
+## Milestone 2 — reasoning reliability and verification
+
 - [ ] Add deterministic benchmark tasks with answer keys and repeat trials.
 - [ ] Add an independent verifier for calculations, structured constraints, and checkable outputs.
 - [ ] Add structured run telemetry and token/time accounting.
