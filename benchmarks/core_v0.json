@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "description": "Small deterministic smoke-test suite for SILK's local reasoning pipeline.",
+  "tasks": [
+    {
+      "id": "arithmetic-001",
+      "category": "arithmetic",
+      "goal": "Calculate 19 multiplied by 23. Return only the numeric answer, with no explanation.",
+      "checks": [
+        {"name": "product", "type": "numeric_equals", "expected": 437}
+      ]
+    },
+    {
+      "id": "arithmetic-002",
+      "category": "arithmetic",
+      "goal": "Calculate (144 divided by 12) plus (17 multiplied by 3). Return only the numeric answer.",
+      "checks": [
+        {"name": "combined result", "type": "numeric_equals", "expected": 63}
+      ]
+    },
+    {
+      "id": "instruction-001",
+      "category": "instruction_following",
+      "goal": "Return exactly this token and nothing else: SILK-READY-2048",
+      "checks": [
+        {"name": "exact token", "type": "equals", "expected": "SILK-READY-2048"}
+      ]
+    },
+    {
+      "id": "format-001",
+      "category": "format_control",
+      "goal": "Return exactly the JSON text {\"status\":\"ok\",\"count\":3} and nothing else.",
+      "checks": [
+        {"name": "JSON parses", "type": "json_valid", "expected": null},
+        {"name": "required status", "type": "contains", "expected": "\"status\":\"ok\""}
+      ]
+    }
+  ]
+}
