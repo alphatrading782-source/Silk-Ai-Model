@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0 — SILK-owned reasoning and local inference
+
+- Added a structured three-stage reasoning controller: analysis, critique, and synthesis.
+- Added strict schemas, bounded outputs, confidence validation, and explicit reasoning result statuses.
+- Added an Ollama adapter restricted to loopback addresses and configured to bypass environment proxies.
+- Made local inference the default; hosted OpenAI-compatible mode now requires explicit selection.
+- Added silk reason / silk think commands.
+- Added reasoning and local-adapter tests and updated architecture, local setup, evaluation, and roadmap documentation.
+- Clarified that SILK does not yet contain its own trained model weights and that reasoning summaries are not independent verification.
+
 ## 0.1.0 — initial runtime foundation
 
 - Added provider-neutral model adapter interface and OpenAI-compatible HTTP adapter.
