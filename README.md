@@ -1,58 +1,115 @@
-SILK
+# SILK
+
 A research project exploring reliable, safety-oriented long-horizon AI systems.
 
-SILK's long-term vision is to investigate how AI systems can plan, retain useful context, execute multi-step tasks, detect failures, and recover while remaining controllable and subject to human oversight.
-Status: early-stage research and engineering. This repository currently contains an experimental agent runtime foundation. It does not contain trained model weights and does not yet demonstrate frontier-level intelligence or reliable unattended autonomy.
+SILK aims to develop its own reasoning architecture, memory, task orchestration, and eventually its own trained model. This repository is early-stage research and engineering. Version 0.2 adds a project-owned, structured reasoning controller and local Ollama inference. It does not contain SILK-trained model weights and does not demonstrate frontier-level intelligence or reliable unattended autonomy.
 
-What this repository contains today
-- A model-provider interface, with an OpenAI-compatible chat-completions adapter.
-- A strict JSON protocol for final answers and tool requests.
+## What this repository contains
+
+- A provider-neutral model adapter interface.
+- A loopback-only Ollama adapter for local inference (default).
+- An optional OpenAI-compatible adapter, enabled only by explicit configuration.
+- A three-stage reasoning pipeline: analysis, critique, and synthesis.
+- Strict JSON schema validation and bounded input/output sizes for reasoning stages.
 - A persistent SQLite store for tasks, messages, events, and notes.
-- A bounded execution loop with iteration and time limits.
-- An explicit tool allowlist.
+- A bounded agent loop with an explicit tool allowlist.
 - Human approval before the included state-changing note tool runs.
-- A small unit-test suite and an offline demo.
-What SILK is aiming to explore
-- Long-horizon planning and task decomposition.
-- Persistent, user-controllable memory.
-- Context retention and provenance-aware retrieval.
-- Error detection, recovery, and calibrated uncertainty.
-- Permission-scoped tools and layered safeguards.
-- Reproducible evaluations of reasoning and task reliability.
-These are research goals, not claims that every capability is already implemented.
-Quick start
-Requires Python 3.10 or newer.
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-python -m pip install -e ".[dev]"
-pytest
-Copy .env.example to .env and export the values in your shell. The runtime reads environment variables; it does not automatically load .env files.
-export SILK_API_KEY="your-provider-key"
-export SILK_BASE_URL="https://api.openai.com/v1"
-export SILK_MODEL="your-model-name"
-export SILK_DB_PATH=".silk/silk.sqlite3"
+- Unit tests and an offline runtime demo.
 
-silk run "Read the project notes and summarize what is known about SILK."
-On Windows PowerShell:
-$env:SILK_API_KEY = "your-provider-key"
-$env:SILK_BASE_URL = "https://api.openai.com/v1"
-$env:SILK_MODEL = "your-model-name"
-$env:SILK_DB_PATH = ".silk/silk.sqlite3"
-silk run "Read the project notes and summarize what is known about SILK."
-SILK prints a task ID. A task that reaches its iteration/time budget can be resumed with:
-silk resume YOUR-TASK-ID
-Offline demo
-The demo uses a scripted fake model, so it does not need an API key or network access:
-PYTHONPATH=src python examples/offline_demo.py
-It demonstrates that write_note pauses for approval before the database is changed.
-Safety model
-The model cannot call arbitrary Python, run shell commands, or access the network through this runtime. It can only request tools registered in the allowlist. The starter write_note tool requires an explicit human approval. See [SAFETY.md](docs/SAFETY.md) for limitations and future requirements.
-Documentation
-- [Architecture](docs/ARCHITECTURE.md)
-- [Safety principles and limitations](docs/SAFETY.md)
-- [Development roadmap](docs/ROADMAP.md)
-- [Contributing](CONTRIBUTING.md)
-Research integrity
-SILK's performance should be reported through reproducible tests and public evaluations. Do not describe it as more intelligent than a named frontier model without a defined benchmark, comparable test conditions, and published results.
-License
-A repository license has not yet been selected by the project owner. Until a license is added, do not assume that the code may be reused, redistributed, or modified. Choose and add a license before inviting outside contributions.
+## Quick start: local inference
+
+Requires Python 3.10 or newer and a running Ollama installation.
+
+1. Install and start Ollama.
+2. Pull a local model that fits your machine:
+
+       ollama pull YOUR_MODEL_NAME
+
+3. Create and activate a Python environment, then install SILK:
+
+       python -m venv .venv
+       source .venv/bin/activate
+       python -m pip install -e ".[dev]"
+
+   On Windows, activate with:
+
+       .venv\Scripts\activate
+
+4. Set the local model name:
+
+   macOS/Linux:
+
+       export SILK_MODEL_BACKEND=ollama
+       export SILK_LOCAL_MODEL=YOUR_MODEL_NAME
+
+   Windows PowerShell:
+
+       $env:SILK_MODEL_BACKEND = "ollama"
+       $env:SILK_LOCAL_MODEL = "YOUR_MODEL_NAME"
+
+5. Run SILK's reasoning pipeline:
+
+       silk reason "Explain how to organize a small research project."
+
+   The pipeline performs analysis, critique, and synthesis, then prints a structured JSON result. The command alias is:
+
+       silk think "Explain how to organize a small research project."
+
+6. Run a persistent agent task:
+
+       silk run "Read the project notes and summarize what is known about SILK."
+
+See docs/LOCAL_MODELS.md for model setup, settings, and limitations.
+
+## Reasoning architecture
+
+The reasoning controller is owned by SILK and uses three explicit stages:
+
+1. Analysis builds a structured representation of known facts, assumptions, unknowns, approach, and success criteria.
+2. Critique checks for gaps, contradictions, and risks.
+3. Synthesis produces an answer, uncertainty summary, confidence estimate, and suggested verification checks.
+
+The stage sequence, schemas, result statuses, and validation live in this repository. The local model generates text for each stage. The critique uses the same configured model and is not an independent factual verifier. The reported verification status remains not_verified until checks are actually run.
+
+See docs/REASONING.md and docs/ARCHITECTURE.md.
+
+## Local model and data boundary
+
+The default backend is Ollama at http://127.0.0.1:11434. The adapter accepts only loopback hosts and disables environment proxy settings for local requests. SILK does not download weights automatically.
+
+An OpenAI-compatible backend is available only when SILK_MODEL_BACKEND=openai-compatible is set explicitly. That mode may send prompts to the configured server and should not be used for strict local-only workloads.
+
+## Existing runtime safety controls
+
+The model cannot call arbitrary Python, run shell commands, or access arbitrary network endpoints through the runtime. It can only request registered tools. The starter write_note tool requires human approval. Each runtime invocation has iteration and time budgets.
+
+These controls are an initial engineering layer, not a complete safety guarantee. See docs/SAFETY.md.
+
+## Project direction
+
+The selected development direction is:
+
+- Intelligence approach: build SILK-owned reasoning and, as a later research effort, SILK-trained model weights.
+- First capability priority: reasoning and problem solving.
+- Deployment: local-first inference.
+
+Training a new language model is not part of v0.2. It will require a defined architecture, legally sourced and documented datasets, compute planning, reproducible training code, held-out evaluations, and safety testing. See docs/ROADMAP.md.
+
+## Development
+
+Install development dependencies and run:
+
+    python -m pip install -e ".[dev]"
+    pytest -q
+
+Run the deterministic offline demo:
+
+    PYTHONPATH=src python examples/offline_demo.py
+
+## Research integrity
+
+SILK performance must be reported through reproducible tests and evaluations. Do not describe it as more intelligent than a named model without a defined benchmark, comparable test conditions, and published results.
+
+## License
+
+A repository license has not yet been selected by the project owner. Until a license is added, do not assume that the code may be reused, redistributed, or modified.
