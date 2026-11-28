@@ -2,7 +2,7 @@
 
 A research project exploring reliable, safety-oriented long-horizon AI systems.
 
-SILK aims to develop its own reasoning architecture, memory, task orchestration, and eventually its own trained model. This repository is early-stage research and engineering. Version 0.3 adds deterministic verification utilities to the project-owned reasoning controller and local Ollama inference. It does not contain SILK-trained model weights and does not demonstrate frontier-level intelligence or reliable unattended autonomy.
+SILK aims to develop its own reasoning architecture, memory, task orchestration, and eventually its own trained language model. This repository is early-stage research and engineering. Version 0.3 adds deterministic answer checks and a repeatable local benchmark scaffold. SILK does not yet contain SILK-trained foundation-model weights and has not demonstrated frontier-model-level capability.
 
 ## What this repository contains
 
@@ -12,6 +12,7 @@ SILK aims to develop its own reasoning architecture, memory, task orchestration,
 - A three-stage reasoning pipeline: analysis, critique, and synthesis.
 - Strict JSON schema validation and bounded input/output sizes for reasoning stages.
 - Deterministic verification checks (exact match, substring, regex, JSON validity, numeric equality).
+- A repeatable benchmark runner and a small deterministic smoke-test suite.
 - A persistent SQLite store for tasks, messages, events, and notes.
 - A bounded agent loop with an explicit tool allowlist.
 - Human approval before the included state-changing note tool runs.
@@ -56,7 +57,13 @@ Requires Python 3.10 or newer and a running Ollama installation.
 
        silk think "Explain how to organize a small research project."
 
-6. Run a persistent agent task:
+6. Run a local benchmark:
+
+       python -m silk.reasoning.benchmark --trials 3 --output reports/local-run.json
+
+   The runner uses the configured local model by default. It reports deterministic check scores and elapsed time. The included suite is a smoke test, not a general-intelligence benchmark.
+
+7. Run a persistent agent task:
 
        silk run "Read the project notes and summarize what is known about SILK."
 
@@ -70,9 +77,9 @@ The reasoning controller is owned by SILK and uses three explicit stages:
 2. Critique checks for gaps, contradictions, and risks.
 3. Synthesis produces an answer, uncertainty summary, confidence estimate, and suggested verification checks.
 
-The stage sequence, schemas, result statuses, and validation live in this repository. The local model generates text for each stage. The critique uses the same configured model and is not an independent factual verifier. The reported verification status remains not_verified until checks are actually run.
+The stage sequence, schemas, result statuses, and validation live in this repository. The local model generates language for each stage. The critique uses the same configured model and is not an independent factual verifier. The reported verification status remains not_verified until checks are actually run.
 
-See docs/REASONING.md, docs/VERIFICATION.md, and docs/ARCHITECTURE.md.
+See docs/REASONING.md, docs/VERIFICATION.md, docs/MODEL_RESEARCH_PLAN.md, and docs/ARCHITECTURE.md.
 
 ## Local model and data boundary
 
@@ -90,11 +97,11 @@ These controls are an initial engineering layer, not a complete safety guarantee
 
 The selected development direction is:
 
-- Intelligence approach: build SILK-owned reasoning and, as a later research effort, SILK-trained model weights.
+- Intelligence approach: develop SILK-owned reasoning and ultimately SILK's own trained model weights.
 - First capability priority: reasoning and problem solving.
 - Deployment: local-first inference.
 
-Training a new language model is not part of v0.3. It will require a defined architecture, legally sourced and documented datasets, compute planning, reproducible training code, held-out evaluations, and safety testing. See docs/ROADMAP.md.
+The long-term research target is to become competitive with leading general-purpose models on clearly defined tasks. This is an aspiration, not a claim about current capability. A reasoning controller around an existing model is not the same as a SILK-trained foundation model. Training from scratch requires a documented data pipeline, tokenizer, model architecture, compute plan, reproducible experiments, held-out evaluations, and safety testing. See docs/MODEL_RESEARCH_PLAN.md and docs/ROADMAP.md.
 
 ## Development
 
@@ -109,7 +116,7 @@ Run the deterministic offline demo:
 
 ## Research integrity
 
-SILK performance must be reported through reproducible tests and evaluations. Do not describe it as more intelligent than a named model without a defined benchmark, comparable test conditions, and published results.
+SILK performance must be reported through reproducible tests and evaluations. Do not describe it as more intelligent than a named model without a defined benchmark, comparable test conditions, and published results. Record the exact model identifier, benchmark version, prompts, hardware, and inference settings for every comparison.
 
 ## License
 
