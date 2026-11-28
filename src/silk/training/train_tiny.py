@@ -43,7 +43,7 @@ def load_corpus(path: str | Path, *, max_bytes: int = MAX_CORPUS_BYTES) -> torch
         raise ValueError("Training file must be readable UTF-8 text.") from exc
     if not raw.strip():
         raise ValueError("Training file contains only whitespace.")
-    return torch.tensor(list(raw), dtype=torch.long)
+    return torch.frombuffer(bytearray(raw), dtype=torch.uint8).to(dtype=torch.long)
 
 
 def sample_batch(
@@ -117,6 +117,8 @@ def train_from_text(
     torch.set_num_threads(min(threads, 8))
     torch.manual_seed(seed)
     model_config = config or ModelConfig()
+    if model_config.vocab_size < 256:
+        raise ValueError("byte-level training requires vocab_size to be at least 256")
     corpus = load_corpus(data_path)
     split = int(corpus.numel() * 0.9)
     training_data, validation_data = corpus[:split], corpus[split:]
