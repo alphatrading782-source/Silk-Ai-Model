@@ -95,16 +95,19 @@ External comparisons should use public, appropriately licensed benchmark sets an
 
 ## Resource reality
 
-Frontier-level pretraining commonly requires large, carefully curated corpora, substantial accelerator clusters, long training runs, expert engineering, and extensive post-training and evaluation. The repository does not yet have a validated dataset, training stack, compute budget, or SILK foundation-model weights. We must measure the available machine before choosing a model size or promising a delivery date.
+Frontier-level pretraining commonly requires large, carefully curated corpora, substantial accelerator clusters, long training runs, expert engineering, and extensive post-training and evaluation. The repository now contains a small CPU training prototype, but it does not yet have a validated training corpus, a production-scale distributed training stack, a funded compute budget, or useful SILK foundation-model weights.
 
-A sensible first experiment is deliberately small: prove the complete data-to-token-to-loss-to-checkpoint pipeline, then scale based on measured compute and validation results.
+The project owner's current machine is an 11th Gen Intel Core i7-1165G7 with 16 GB RAM, Intel Iris Xe integrated graphics, and NVMe storage. The first implementation therefore defaults to CPU training, a 4.9-million-parameter byte-level Transformer, a 128-token context, small batches, and a bounded 32 MiB text file. It is a pipeline test only. The current PyTorch documentation's validated Intel client-GPU list does not list this 11th-generation Iris Xe configuration, so GPU acceleration is not assumed.
+
+A sensible first experiment is deliberately small: prove the complete data-to-token-to-loss-to-checkpoint pipeline on the actual laptop, record its throughput and memory use, then scale based on measured compute, data rights, and held-out validation results.
 
 ## Current honest status
 
 - SILK has a project-owned structured reasoning controller.
 - SILK has local-first inference through an Ollama loopback adapter.
 - SILK has deterministic answer-verification utilities and a small benchmark scaffold.
-- SILK does **not** yet have its own trained foundation-model weights.
+- SILK now has an experimental byte-level Transformer architecture and CPU training/checkpoint pipeline; no full corpus training run has yet been completed.
+- SILK does **not** yet have useful pretrained foundation-model weights or a trained general-purpose assistant.
 - No claim of GPT-6.2-level performance is supported today.
 
 The ambition remains high; the claims must stay evidence-based.
