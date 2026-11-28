@@ -19,16 +19,23 @@ class FakeResponse:
         return self.payload
 
 
-def test_ollama_adapter_sends_chat_to_local_api(monkeypatch):
-    captured = {}
+class FakeOpener:
+    def __init__(self, captured):
+        self.captured = captured
 
-    def fake_urlopen(request, timeout):
-        captured["url"] = request.full_url
-        captured["timeout"] = timeout
-        captured["payload"] = json.loads(request.data.decode("utf-8"))
+    def open(self, request, timeout):
+        self.captured["url"] = request.full_url
+        self.captured["timeout"] = timeout
+        self.captured["payload"] = json.loads(request.data.decode("utf-8"))
         return FakeResponse(b'{"message":{"content":"local answer"}}')
 
-    monkeypatch.setattr("silk.models.urllib.request.urlopen", fake_urlopen)
+
+def test_ollama_adapter_sends_chat_to_local_api(monkeypatch):
+    captured = {}
+    monkeypatch.setattr(
+        "silk.models.urllib.request.build_opener",
+        lambda *handlers: FakeOpener(captured),
+    )
     adapter = OllamaLocalAdapter(model="test-model", timeout=15)
     answer = adapter.complete([ChatMessage(role="user", content="hello")])
 
