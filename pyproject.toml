@@ -25,10 +25,12 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.6"]
 training = ["torch>=2.5"]
+data = ["datasets>=3.0"]
 
 [project.scripts]
 silk = "silk.cli:main"
 silk-train = "silk.training.train_tiny:main"
+silk-prepare-tinystories = "silk.data.prepare_tinystories:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
