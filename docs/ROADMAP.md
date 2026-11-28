@@ -1,6 +1,6 @@
 # SILK development roadmap
 
-This roadmap records implemented work separately from research goals. A feature is complete only when it is in the repository and covered by tests.
+This roadmap distinguishes implemented engineering from research targets. A feature is complete only when it is present in the repository and covered by tests.
 
 ## Milestone 0 — transparent project foundation (complete)
 
@@ -21,25 +21,26 @@ This roadmap records implemented work separately from research goals. A feature 
 - [x] Make local inference the default and hosted compatibility an explicit opt-in.
 - [x] Add a reasoning CLI command and offline unit tests.
 - [x] Document that model-generated critique is not independent verification.
-- [ ] Run and publish a repeatable reasoning benchmark on selected local models.
 
-## Milestone 2 — reasoning reliability and verification
+## Milestone 2 — deterministic verification and benchmark scaffold v0.3 (implemented)
 
 - [x] Add bounded deterministic checks for exact text, substring, regex, JSON validity, and numeric equality.
 - [x] Add batch verification summaries and tests.
-- [x] Document verification limitations and scope.
+- [x] Add a versioned smoke-test suite with deterministic answer checks.
+- [x] Add a repeatable benchmark runner with trial counts, category summaries, and machine-readable JSON reports.
+- [x] Document limitations: this smoke test does not measure general intelligence or prove broad factual correctness.
 
-## Milestone 2 — reasoning reliability and verification
+## Milestone 3 — reasoning reliability and stronger evaluations
 
-- [ ] Add deterministic benchmark tasks with answer keys and repeat trials.
+- [ ] Expand task suites for mathematics, code, knowledge, multi-step planning, tool use, calibration, and safety.
+- [ ] Add held-out benchmark sets, contamination controls, repeat-trial variance, and confidence intervals.
 - [ ] Add an independent verifier for calculations, structured constraints, and checkable outputs.
 - [ ] Add structured run telemetry and token/time accounting.
 - [ ] Add safe retry/backoff for transient local-server failures.
 - [ ] Add cancellation, checkpoints, and improved recovery.
-- [ ] Test malformed outputs, model timeouts, corrupted state, and repeated runs.
-- [ ] Compare candidate local models under identical prompts, hardware, and budgets.
+- [ ] Compare local model candidates under identical prompts, hardware, context, and resource budgets.
 
-## Milestone 3 — long-horizon task management and memory
+## Milestone 4 — long-horizon task management and memory
 
 - [ ] Explicit plans and subtask objects with dependencies.
 - [ ] Checkpointed execution and bounded resumability across sessions.
@@ -47,7 +48,7 @@ This roadmap records implemented work separately from research goals. A feature 
 - [ ] Context summarization with source references and contradiction checks.
 - [ ] Human review checkpoints for high-impact decisions.
 
-## Milestone 4 — safety and extensibility
+## Milestone 5 — safety and extensibility
 
 - [ ] Sandboxed tool workers with resource and network restrictions.
 - [ ] Fine-grained permission scopes and per-task capability grants.
@@ -55,17 +56,19 @@ This roadmap records implemented work separately from research goals. A feature 
 - [ ] Audit log export and reproducible run traces.
 - [ ] Third-party security review before enabling higher-impact tools.
 
-## Milestone 5 — SILK model research
+## Milestone 6 — train the SILK foundation model
 
-This is the separate path toward training SILK's own model. It is not implemented in v0.2.
+This is the long-term research path toward SILK's own trained model weights. It is not implemented yet.
 
-- [ ] Define target tasks, capability boundaries, and model-size goals.
-- [ ] Publish a data-sourcing and data-rights policy.
-- [ ] Build a deduplicated, documented training corpus and held-out evaluation sets.
-- [ ] Select tokenizer, architecture, training objective, and reproducible training stack.
-- [ ] Estimate GPU memory, training time, and budget before starting a run.
-- [ ] Train a small experimental model and save complete experiment metadata.
-- [ ] Evaluate against fixed baselines for reasoning, calibration, tool use, and safety.
-- [ ] Publish limitations and failed experiments as well as successful results.
+- [ ] Define target capabilities, model-size experiments, and hardware constraints.
+- [ ] Publish a data-sourcing, licensing, privacy, and retention policy.
+- [ ] Build a documented, deduplicated corpus with provenance and held-out evaluation data.
+- [ ] Design and test a tokenizer for the target corpus and language mix.
+- [ ] Implement a small decoder-only Transformer and test causal attention, loss, checkpointing, and reproducibility.
+- [ ] Profile training throughput, memory, storage, and cost on the actual local machine.
+- [ ] Scale pretraining only after a measured compute and data-feasibility review.
+- [ ] Add supervised post-training and safety evaluation.
+- [ ] Build local inference and test quantization quality/performance trade-offs.
+- [ ] Publish reproducible comparisons against appropriately selected external models.
 
-Do not describe SILK as a newly trained foundation model until reproducible training artifacts and independent evaluations exist.
+Do not describe SILK as a newly trained foundation model until reproducible training artifacts, checkpoint provenance, and evaluation reports exist. Do not claim frontier-level performance without controlled, repeatable evidence.
