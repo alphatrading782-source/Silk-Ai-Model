@@ -72,6 +72,12 @@ Then train the model:
 
        silk-train --data data/training/tinystories.txt --steps 200 --output checkpoints/silk-tiny-cpu.pt
 
+**Windows one-command option:** After reviewing the licence, you can run the setup, data preparation, and first training run through the PowerShell helper:
+
+       powershell -ExecutionPolicy Bypass -File .\scripts\train_first_model.ps1 -AcceptTinyStoriesLicense
+
+This creates a local `.venv`, installs the optional dependencies, prepares the 8 MiB sample, and starts 200 CPU training steps. It can be adjusted with `-TrainingSteps` and `-CorpusBytes`. The flag is your explicit acknowledgement; do not pass it before reading the agreement.
+
 The resulting model will initially learn patterns in short English stories. It will not learn broad knowledge or become a ChatGPT-like assistant from this dataset. For details, see [docs/DATASETS.md](docs/DATASETS.md).
 
 
