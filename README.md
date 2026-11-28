@@ -2,7 +2,7 @@
 
 A research project exploring reliable, safety-oriented long-horizon AI systems.
 
-SILK aims to develop its own reasoning architecture, memory, task orchestration, and eventually its own trained model. This repository is early-stage research and engineering. Version 0.2 adds a project-owned, structured reasoning controller and local Ollama inference. It does not contain SILK-trained model weights and does not demonstrate frontier-level intelligence or reliable unattended autonomy.
+SILK aims to develop its own reasoning architecture, memory, task orchestration, and eventually its own trained model. This repository is early-stage research and engineering. Version 0.3 adds deterministic verification utilities to the project-owned reasoning controller and local Ollama inference. It does not contain SILK-trained model weights and does not demonstrate frontier-level intelligence or reliable unattended autonomy.
 
 ## What this repository contains
 
@@ -11,6 +11,7 @@ SILK aims to develop its own reasoning architecture, memory, task orchestration,
 - An optional OpenAI-compatible adapter, enabled only by explicit configuration.
 - A three-stage reasoning pipeline: analysis, critique, and synthesis.
 - Strict JSON schema validation and bounded input/output sizes for reasoning stages.
+- Deterministic verification checks (exact match, substring, regex, JSON validity, numeric equality).
 - A persistent SQLite store for tasks, messages, events, and notes.
 - A bounded agent loop with an explicit tool allowlist.
 - Human approval before the included state-changing note tool runs.
@@ -71,7 +72,7 @@ The reasoning controller is owned by SILK and uses three explicit stages:
 
 The stage sequence, schemas, result statuses, and validation live in this repository. The local model generates text for each stage. The critique uses the same configured model and is not an independent factual verifier. The reported verification status remains not_verified until checks are actually run.
 
-See docs/REASONING.md and docs/ARCHITECTURE.md.
+See docs/REASONING.md, docs/VERIFICATION.md, and docs/ARCHITECTURE.md.
 
 ## Local model and data boundary
 
@@ -93,7 +94,7 @@ The selected development direction is:
 - First capability priority: reasoning and problem solving.
 - Deployment: local-first inference.
 
-Training a new language model is not part of v0.2. It will require a defined architecture, legally sourced and documented datasets, compute planning, reproducible training code, held-out evaluations, and safety testing. See docs/ROADMAP.md.
+Training a new language model is not part of v0.3. It will require a defined architecture, legally sourced and documented datasets, compute planning, reproducible training code, held-out evaluations, and safety testing. See docs/ROADMAP.md.
 
 ## Development
 
