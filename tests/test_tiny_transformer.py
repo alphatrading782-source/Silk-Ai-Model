@@ -42,3 +42,35 @@ def test_generation_respects_requested_length():
     )
     output = model.generate(torch.tensor([[1, 2]], dtype=torch.long), max_new_tokens=3)
     assert output.shape == (1, 5)
+
+
+
+def test_training_pipeline_saves_reloadable_checkpoint(tmp_path):
+    from silk.training.train_tiny import train_from_text
+
+    corpus = tmp_path / "small.txt"
+    corpus.write_text("SILK local language model experiment. " * 200, encoding="utf-8")
+    checkpoint_path = tmp_path / "tiny.pt"
+    config = ModelConfig(
+        vocab_size=256,
+        context_length=16,
+        d_model=16,
+        n_heads=4,
+        n_layers=1,
+    )
+    report = train_from_text(
+        corpus,
+        checkpoint_path,
+        steps=1,
+        batch_size=2,
+        gradient_accumulation=1,
+        threads=1,
+        eval_interval=1,
+        config=config,
+    )
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
+    restored = TinyTransformerLM(ModelConfig(**checkpoint["model_config"]))
+    restored.load_state_dict(checkpoint["model_state_dict"])
+    assert report["parameter_count"] == restored.parameter_count
+    assert checkpoint["step"] == 1
+    assert checkpoint["tokenizer"] == "utf8-byte-v1"
