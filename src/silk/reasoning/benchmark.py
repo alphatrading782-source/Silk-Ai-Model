@@ -51,8 +51,11 @@ def load_tasks(path: str | Path) -> list[dict[str, Any]]:
                 raise ValueError(f"Task {task_id} contains an invalid check schema.")
             if not isinstance(check["name"], str) or not check["name"].strip():
                 raise ValueError(f"Task {task_id} has a check with an invalid name.")
-            if check["type"] not in {"equals", "contains", "regex", "json_valid", "numeric_equals"}:
+            supported_checks = {"equals", "contains", "regex", "json_valid", "numeric_equals"}
+            if not isinstance(check["type"], str) or check["type"] not in supported_checks:
                 raise ValueError(f"Task {task_id} uses an unsupported check type.")
+            if check["type"] == "equals" and not isinstance(check["expected"], str):
+                raise ValueError(f"Task {task_id} exact-match check requires a string expected value.")
             if check["type"] in {"contains", "regex"} and not isinstance(check["expected"], str):
                 raise ValueError(f"Task {task_id} check '{check['name']}' requires a string expected value.")
             if check["type"] == "numeric_equals" and (
