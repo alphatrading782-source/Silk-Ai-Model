@@ -61,13 +61,17 @@ Install the optional training dependencies in a virtual environment:
 
        python -m pip install -e ".[dev,training]"
 
-Prepare a UTF-8 text file using text that you own, have permission to use, or that has an appropriate licence. The prototype does not download or collect a dataset. Keep private or licensed training files out of Git. Then run:
+Create a local data folder and prepare a UTF-8 text file using text that you own, have permission to use, or that has an appropriate licence. The prototype does not download or collect a dataset. Keep private or licensed training files out of Git. The starter context length needs roughly 1.5 KB just to make a valid train/validation split; that is enough only to test the pipeline, not to teach a capable model.
 
-       silk-train --data data/training.txt --steps 200 --output checkpoints/silk-tiny-cpu.pt
+       mkdir data\training
+
+Save the text as `data/training/corpus.txt`, then run:
+
+       silk-train --data data/training/corpus.txt --steps 200 --output checkpoints/silk-tiny-cpu.pt
 
 Equivalent module command:
 
-       python -m silk.training.train_tiny --data data/training.txt --steps 200
+       python -m silk.training.train_tiny --data data/training/corpus.txt --steps 200
 
 The trainer uses four CPU threads, a small batch, gradient accumulation, a 90/10 train/validation split, and a 32 MiB corpus-size cap. It prints training and validation loss and writes a checkpoint containing the model configuration, weights, optimizer state, tokenizer identifier, and experiment metadata.
 
