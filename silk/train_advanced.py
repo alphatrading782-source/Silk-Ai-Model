@@ -517,6 +517,14 @@ def _save_checkpoint(
         "train_state": state.to_dict(),
     }
     torch.save(payload, path)
+    # Keep a JSON copy of training state next to the checkpoint so --resume
+    # works across sessions even if the run is interrupted.
+    try:
+        (path.parent / "train_state.json").write_text(
+            json.dumps(state.to_dict(), indent=2), encoding="utf-8"
+        )
+    except Exception:
+        pass
 
 
 def _save_ema(ema: EMA, path: Path) -> None:
