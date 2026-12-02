@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "silk-agent"
+version = "0.1.0"
+description = "SILK: Modular agent framework with local/cloud model routing, persistent long-term tasks, MCP tools, and video generation."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+gemini = ["google-genai>=3.5.0"]
+mcp = ["mcp>=1.0.0"]
+train = ["torch>=2.2.0"]
+all = ["google-genai>=3.5.0", "mcp>=1.0.0", "torch>=2.2.0"]
+
+[project.scripts]
+silk = "silk.cli:main"
+silk-adv = "silk.silk_advanced:main"
+
+[tool.setuptools.packages.find]
+include = ["silk*"]

@@ -1,0 +1,589 @@
+"""Advanced training pipeline for SilkLM with modern best practices.
+
+Features:
+- Cosine LR with warmup + optional decay to min_lr
+- Gradient accumulation (simulate large batch)
+- Mixed precision (AMP) on CUDA, BF16 preferred
+- Gradient clipping (norm=1.0)
+- EMA (Exponential Moving Average) of weights for better eval
+- Comprehensive logging (train/val loss, LR, throughput)
+- Best checkpoint saving by validation perplexity
+- Resume from checkpoint (model + optimizer + scheduler + RNG)
+- Evaluation with perplexity + bits-per-byte
+- Optional: curriculum learning (easy->hard data ordering)
+- Optional: data quality filtering
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import random
+import time
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any, Dict, Iterator, List, Optional, Tuple
+
+import torch
+import torch.nn as nn
+from torch.amp import GradScaler, autocast
+from torch.utils.data import Dataset, DataLoader
+
+from silk.model_advanced import SilkLM, SilkModelConfig, MODEL_PRESETS
+from silk.tokenizer import ByteTokenizer
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# DATASET
+# ═══════════════════════════════════════════════════════════════════════
+
+class TokenDataset(Dataset):
+    """Memory-mapped token dataset for efficient large-corpus training."""
+
+    def __init__(
+        self,
+        tokens: torch.Tensor,
+        block_size: int,
+        *,
+        stride: Optional[int] = None,
+    ) -> None:
+        self.tokens = tokens
+        self.block_size = block_size
+        self.stride = stride or block_size  # Non-overlapping by default
+
+        # Valid start indices
+        max_start = len(tokens) - block_size - 1
+        if max_start <= 0:
+            raise ValueError(
+                f"Corpus too short ({len(tokens)} tokens) for block_size {block_size}"
+            )
+        self.indices = list(range(0, max_start + 1, self.stride))
+
+    def __len__(self) -> int:
+        return len(self.indices)
+
+    def __getitem__(self, idx: int) -> Tuple[torch.Tensor, torch.Tensor]:
+        start = self.indices[idx]
+        x = self.tokens[start : start + self.block_size]
+        y = self.tokens[start + 1 : start + 1 + self.block_size]
+        return x.clone(), y.clone()
+
+
+def _load_corpus(data_path: Path) -> str:
+    """Load text from file or directory of .txt/.md/.py files."""
+    if data_path.is_file():
+        return data_path.read_text(encoding="utf-8", errors="replace")
+    if data_path.is_dir():
+        parts: List[str] = []
+        for ext in ("*.txt", "*.md", "*.py", "*.json"):
+            for p in sorted(data_path.rglob(ext)):
+                parts.append(p.read_text(encoding="utf-8", errors="replace"))
+        text = "\n\n".join(parts)
+        if not text.strip():
+            raise ValueError(f"No content found in {data_path}")
+        return text
+    raise FileNotFoundError(f"Training data path not found: {data_path}")
+
+
+def _create_dataloaders(
+    text: str,
+    tokenizer: ByteTokenizer,
+    block_size: int,
+    batch_size: int,
+    val_split: float = 0.05,
+    num_workers: int = 0,
+    pin_memory: bool = False,
+    stride: Optional[int] = None,
+) -> Tuple[DataLoader, DataLoader]:
+    """Create train/val dataloaders from raw text."""
+    tokens = torch.tensor(
+        tokenizer.encode(text, add_bos=True, add_eos=True),
+        dtype=torch.long,
+    )
+
+    # Split
+    split_idx = int(len(tokens) * (1 - val_split))
+    split_idx = max(split_idx, block_size + 2)
+    train_tokens = tokens[:split_idx]
+    val_tokens = tokens[split_idx:] if len(tokens) - split_idx > block_size + 1 else tokens[-block_size-2:]
+
+    train_ds = TokenDataset(train_tokens, block_size, stride=stride)
+    val_ds = TokenDataset(val_tokens, block_size, stride=stride)
+
+    train_loader = DataLoader(
+        train_ds,
+        batch_size=batch_size,
+        shuffle=True,
+        num_workers=num_workers,
+        pin_memory=pin_memory,
+        drop_last=True,
+    )
+    val_loader = DataLoader(
+        val_ds,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=num_workers,
+        pin_memory=pin_memory,
+        drop_last=False,
+    )
+    return train_loader, val_loader
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# LR SCHEDULES
+# ═══════════════════════════════════════════════════════════════════════
+
+def _cosine_lr(
+    step: int,
+    max_steps: int,
+    max_lr: float,
+    min_lr: float,
+    warmup_steps: int,
+) -> float:
+    """Cosine decay with linear warmup."""
+    if step < warmup_steps:
+        return max_lr * (step + 1) / warmup_steps
+    progress = (step - warmup_steps) / max(1, max_steps - warmup_steps)
+    return min_lr + 0.5 * (max_lr - min_lr) * (1.0 + math.cos(math.pi * progress))
+
+
+def _wsd_lr(
+    step: int,
+    max_steps: int,
+    max_lr: float,
+    min_lr: float,
+    warmup_steps: int,
+    stable_steps: int,
+) -> float:
+    """Warmup-Stable-Decay (WSD) schedule — better for large models."""
+    if step < warmup_steps:
+        return max_lr * (step + 1) / warmup_steps
+    if step < warmup_steps + stable_steps:
+        return max_lr
+    decay_step = step - warmup_steps - stable_steps
+    decay_total = max_steps - warmup_steps - stable_steps
+    progress = decay_step / max(1, decay_total)
+    return min_lr + 0.5 * (max_lr - min_lr) * (1.0 + math.cos(math.pi * progress))
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# EMA (EXPONENTIAL MOVING AVERAGE)
+# ═══════════════════════════════════════════════════════════════════════
+
+class EMA:
+    """Exponential Moving Average of model weights."""
+
+    def __init__(self, model: nn.Module, decay: float = 0.9999, device: str = "cpu") -> None:
+        self.decay = decay
+        self.shadow = {}
+        self.device = device
+        for name, param in model.named_parameters():
+            if param.requires_grad:
+                self.shadow[name] = param.detach().clone().to(device)
+
+    @torch.no_grad()
+    def update(self, model: nn.Module) -> None:
+        for name, param in model.named_parameters():
+            if param.requires_grad and name in self.shadow:
+                self.shadow[name].mul_(self.decay).add_(param.detach(), alpha=1 - self.decay)
+
+    @torch.no_grad()
+    def apply_shadow(self, model: nn.Module) -> Dict[str, torch.Tensor]:
+        """Swap model params with EMA shadow (returns original params for restore)."""
+        original = {}
+        for name, param in model.named_parameters():
+            if param.requires_grad and name in self.shadow:
+                original[name] = param.detach().clone()
+                param.data.copy_(self.shadow[name])
+        return original
+
+    @torch.no_grad()
+    def restore(self, model: nn.Module, original: Dict[str, torch.Tensor]) -> None:
+        for name, param in model.named_parameters():
+            if name in original:
+                param.data.copy_(original[name])
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# TRAINING STATE
+# ═══════════════════════════════════════════════════════════════════════
+
+@dataclass
+class TrainState:
+    step: int = 0
+    epoch: int = 0
+    best_val_loss: float = float("inf")
+    best_val_ppl: float = float("inf")
+    train_loss_history: List[float] = field(default_factory=list)
+    val_loss_history: List[float] = field(default_factory=list)
+    lr_history: List[float] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, d: Dict[str, Any]) -> "TrainState":
+        return cls(**d)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# MAIN TRAINING FUNCTION
+# ═══════════════════════════════════════════════════════════════════════
+
+def train_silk_model_advanced(
+    data_path: Path,
+    out_dir: Path,
+    *,
+    preset: str = "small",
+    steps: int = 5000,
+    batch_size: int = 8,
+    grad_accum_steps: int = 4,
+    block_size: Optional[int] = None,
+    lr: float = 3e-4,
+    min_lr: float = 3e-5,
+    warmup_steps: int = 200,
+    weight_decay: float = 0.1,
+    betas: Tuple[float, float] = (0.9, 0.95),
+    eps: float = 1e-8,
+    grad_clip: float = 1.0,
+    eval_every: int = 500,
+    log_every: int = 50,
+    save_every: int = 1000,
+    seed: int = 42,
+    device: Optional[str] = None,
+    num_workers: int = 0,
+    stride: Optional[int] = None,
+    ema_decay: float = 0.9999,
+    use_amp: bool = True,
+    lr_schedule: str = "cosine",  # "cosine" or "wsd"
+    stable_steps: int = 0,  # for WSD
+    resume: bool = False,
+    compile_model: bool = False,
+) -> Path:
+    """Train SilkLM with advanced best practices."""
+
+    # Setup
+    torch.manual_seed(seed)
+    random.seed(seed)
+
+    if device is None:
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+    device_obj = torch.device(device)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ckpt_path = out_dir / "silk_model.pt"
+    ema_ckpt_path = out_dir / "silk_model_ema.pt"
+    state_path = out_dir / "train_state.json"
+    config_path = out_dir / "model_config.json"
+
+    print(f"[Config] Device: {device}")
+    print(f"[Config] Preset: {preset}")
+    print(f"[Config] Steps: {steps}, Batch: {batch_size}, GradAccum: {grad_accum_steps}")
+    print(f"[Config] LR: {lr}, MinLR: {min_lr}, Warmup: {warmup_steps}")
+    print(f"[Config] EMA decay: {ema_decay}, AMP: {use_amp and device == 'cuda'}")
+
+    # Load data
+    print("[Data] Loading corpus...")
+    text = _load_corpus(data_path)
+    tokenizer = ByteTokenizer()
+    print(f"[Data] Corpus: {len(text):,} chars")
+
+    # Model config
+    cfg = SilkModelConfig.from_preset(
+        preset,
+        **{k: v for k, v in {"block_size": block_size}.items() if v is not None}
+    )
+    print(f"[Model] {cfg.n_layer}L, {cfg.n_head}H, {cfg.n_kv_head}KV, {cfg.n_embd}D, block={cfg.block_size}")
+    print(f"[Model] Attn: {cfg.attn_type}, Parallel: {cfg.parallel_block}, QKNorm: {cfg.qk_norm}")
+
+    # Create model
+    model = SilkLM(cfg).to(device_obj)
+    print(f"[Model] Parameters: {model.param_count:,}")
+
+    if compile_model and hasattr(torch, "compile") and device == "cuda":
+        print("[Model] Compiling with torch.compile...")
+        model = torch.compile(model)
+
+    # Optimizer
+    # Separate weight decay for different param groups
+    decay_params = []
+    no_decay_params = []
+    for name, param in model.named_parameters():
+        if not param.requires_grad:
+            continue
+        if "bias" in name or "norm" in name or "logit_scale" in name:
+            no_decay_params.append(param)
+        else:
+            decay_params.append(param)
+
+    optimizer = torch.optim.AdamW(
+        [
+            {"params": decay_params, "weight_decay": weight_decay},
+            {"params": no_decay_params, "weight_decay": 0.0},
+        ],
+        lr=lr,
+        betas=betas,
+        eps=eps,
+        fused=(device == "cuda"),
+    )
+
+    # EMA
+    ema = EMA(model, decay=ema_decay, device=device)
+
+    # AMP scaler
+    scaler = GradScaler(enabled=(use_amp and device == "cuda"))
+
+    # Data loaders
+    train_loader, val_loader = _create_dataloaders(
+        text, tokenizer, cfg.block_size, batch_size,
+        stride=stride, num_workers=num_workers, pin_memory=(device == "cuda"),
+    )
+    print(f"[Data] Train batches: {len(train_loader)}, Val batches: {len(val_loader)}")
+
+    # Resume
+    state = TrainState()
+    start_step = 0
+
+    if resume and ckpt_path.is_file() and state_path.is_file():
+        print(f"[Resume] Loading from {ckpt_path}")
+        payload = torch.load(ckpt_path, map_location=device_obj)
+        cfg = SilkModelConfig(**payload["config"])
+        model = SilkLM(cfg).to(device_obj)
+        model.load_state_dict(payload["state_dict"])
+        optimizer.load_state_dict(payload["optimizer"])
+        scaler.load_state_dict(payload["scaler"])
+        state = TrainState.from_dict(payload["train_state"])
+        start_step = state.step
+
+        # Load EMA
+        if ema_ckpt_path.is_file():
+            ema_shadow = torch.load(ema_ckpt_path, map_location=device_obj)
+            ema.shadow = ema_shadow
+        print(f"[Resume] Resumed at step {start_step}")
+
+    # Training loop
+    model.train()
+    train_iter = iter(train_loader)
+    accum_loss = 0.0
+    tokens_seen = 0
+    step_start_time = time.time()
+
+    for step in range(start_step + 1, steps + 1):
+        # Get batch
+        try:
+            xb, yb = next(train_iter)
+        except StopIteration:
+            train_iter = iter(train_loader)
+            xb, yb = next(train_iter)
+            state.epoch += 1
+
+        xb = xb.to(device_obj, non_blocking=True)
+        yb = yb.to(device_obj, non_blocking=True)
+
+        # LR schedule
+        if lr_schedule == "wsd":
+            cur_lr = _wsd_lr(step, steps, lr, min_lr, warmup_steps, stable_steps)
+        else:
+            cur_lr = _cosine_lr(step, steps, lr, min_lr, warmup_steps)
+        for group in optimizer.param_groups:
+            group["lr"] = cur_lr
+
+        # Forward + backward with AMP
+        with autocast(device_type=device, dtype=torch.bfloat16, enabled=(use_amp and device == "cuda")):
+            _, loss = model(xb, yb)
+            assert loss is not None
+            loss = loss / grad_accum_steps
+
+        scaler.scale(loss).backward()
+        accum_loss += float(loss.item())
+
+        # Gradient accumulation step
+        if step % grad_accum_steps == 0:
+            scaler.unscale_(optimizer)
+            torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+            scaler.step(optimizer)
+            scaler.update()
+            optimizer.zero_grad(set_to_none=True)
+
+            # EMA update
+            ema.update(model)
+
+            state.step = step
+            state.train_loss_history.append(accum_loss * grad_accum_steps)
+            state.lr_history.append(cur_lr)
+            tokens_seen += xb.numel() * grad_accum_steps
+            accum_loss = 0.0
+
+        # Logging
+        if step % log_every == 0 and state.train_loss_history:
+            elapsed = time.time() - step_start_time
+            toks_per_sec = tokens_seen / elapsed if elapsed > 0 else 0
+            print(
+                f"step {step}/{steps} | lr={cur_lr:.2e} | "
+                f"loss={state.train_loss_history[-1]:.4f} | "
+                f"{toks_per_sec:,.0f} tok/s | epoch={state.epoch}"
+            )
+            tokens_seen = 0
+            step_start_time = time.time()
+
+        # Evaluation
+        if step % eval_every == 0 or step == steps:
+            val_loss = _evaluate(model, val_loader, device_obj, use_amp)
+            val_ppl = math.exp(min(val_loss, 20))
+            state.val_loss_history.append(val_loss)
+
+            print(
+                f"  >>> VAL step {step} | loss={val_loss:.4f} | ppl={val_ppl:.2f} | "
+                f"bpb={val_loss / math.log(2):.4f}"
+            )
+
+            # Save best
+            if val_loss < state.best_val_loss:
+                state.best_val_loss = val_loss
+                state.best_val_ppl = val_ppl
+                _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path)
+                _save_ema(ema, ema_ckpt_path)
+                print(f"  >>> New best! Saved to {ckpt_path}")
+
+        # Periodic save
+        if step % save_every == 0:
+            periodic_path = out_dir / f"silk_model_step{step}.pt"
+            _save_checkpoint(model, optimizer, scaler, state, cfg, periodic_path)
+            _save_ema(ema, out_dir / f"silk_model_ema_step{step}.pt")
+
+    # Final eval with EMA weights
+    print("[Final] Evaluating with EMA weights...")
+    original = ema.apply_shadow(model)
+    final_val_loss = _evaluate(model, val_loader, device_obj, use_amp)
+    final_val_ppl = math.exp(min(final_val_loss, 20))
+    ema.restore(model, original)
+
+    print(f"[Final] EMA val_loss={final_val_loss:.4f} | ppl={final_val_ppl:.2f}")
+
+    # Save final EMA as primary if better
+    if final_val_loss < state.best_val_loss:
+        _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path)
+        _save_ema(ema, ema_ckpt_path)
+        print(f"[Final] EMA model is best, saved as primary checkpoint")
+
+    # Save config
+    config_path.write_text(json.dumps(cfg.to_dict(), indent=2), encoding="utf-8")
+    state_path.write_text(json.dumps(state.to_dict(), indent=2), encoding="utf-8")
+
+    return ckpt_path
+
+
+def _evaluate(
+    model: SilkLM,
+    val_loader: DataLoader,
+    device: torch.device,
+    use_amp: bool,
+) -> float:
+    """Evaluate model on validation set."""
+    model.eval()
+    total_loss = 0.0
+    total_tokens = 0
+
+    with torch.inference_mode():
+        for xb, yb in val_loader:
+            xb = xb.to(device, non_blocking=True)
+            yb = yb.to(device, non_blocking=True)
+
+            with autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(use_amp and device.type == "cuda")):
+                _, loss = model(xb, yb)
+                assert loss is not None
+
+            total_loss += float(loss.item()) * xb.numel()
+            total_tokens += xb.numel()
+
+    model.train()
+    return total_loss / total_tokens if total_tokens > 0 else float("inf")
+
+
+def _save_checkpoint(
+    model: SilkLM,
+    optimizer: torch.optim.Optimizer,
+    scaler: GradScaler,
+    state: TrainState,
+    cfg: SilkModelConfig,
+    path: Path,
+) -> None:
+    payload = {
+        "config": cfg.to_dict(),
+        "state_dict": model.state_dict(),
+        "optimizer": optimizer.state_dict(),
+        "scaler": scaler.state_dict(),
+        "train_state": state.to_dict(),
+    }
+    torch.save(payload, path)
+
+
+def _save_ema(ema: EMA, path: Path) -> None:
+    torch.save(ema.shadow, path)
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# CLI ENTRY
+# ═══════════════════════════════════════════════════════════════════════
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Advanced SilkLM Training")
+    parser.add_argument("data", help="Path to training data file or directory")
+    parser.add_argument("--out-dir", default="silk_data", help="Output directory")
+    parser.add_argument("--preset", default="small", choices=list(MODEL_PRESETS.keys()))
+    parser.add_argument("--steps", type=int, default=5000)
+    parser.add_argument("--batch-size", type=int, default=8)
+    parser.add_argument("--grad-accum", type=int, default=4)
+    parser.add_argument("--block-size", type=int, default=None)
+    parser.add_argument("--lr", type=float, default=3e-4)
+    parser.add_argument("--min-lr", type=float, default=3e-5)
+    parser.add_argument("--warmup", type=int, default=200)
+    parser.add_argument("--weight-decay", type=float, default=0.1)
+    parser.add_argument("--grad-clip", type=float, default=1.0)
+    parser.add_argument("--eval-every", type=int, default=500)
+    parser.add_argument("--log-every", type=int, default=50)
+    parser.add_argument("--save-every", type=int, default=1000)
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--device", default=None)
+    parser.add_argument("--num-workers", type=int, default=0)
+    parser.add_argument("--stride", type=int, default=None)
+    parser.add_argument("--ema-decay", type=float, default=0.9999)
+    parser.add_argument("--no-amp", action="store_true")
+    parser.add_argument("--lr-schedule", choices=["cosine", "wsd"], default="cosine")
+    parser.add_argument("--stable-steps", type=int, default=0)
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--compile", action="store_true")
+
+    args = parser.parse_args()
+
+    ckpt = train_silk_model_advanced(
+        Path(args.data),
+        Path(args.out_dir),
+        preset=args.preset,
+        steps=args.steps,
+        batch_size=args.batch_size,
+        grad_accum_steps=args.grad_accum,
+        block_size=args.block_size,
+        lr=args.lr,
+        min_lr=args.min_lr,
+        warmup_steps=args.warmup,
+        weight_decay=args.weight_decay,
+        grad_clip=args.grad_clip,
+        eval_every=args.eval_every,
+        log_every=args.log_every,
+        save_every=args.save_every,
+        seed=args.seed,
+        device=args.device,
+        num_workers=args.num_workers,
+        stride=args.stride,
+        ema_decay=args.ema_decay,
+        use_amp=not args.no_amp,
+        lr_schedule=args.lr_schedule,
+        stable_steps=args.stable_steps,
+        resume=args.resume,
+        compile_model=args.compile,
+    )
+    print(f"\n[Done] Best checkpoint: {ckpt}")

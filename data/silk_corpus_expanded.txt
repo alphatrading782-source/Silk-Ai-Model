@@ -1,0 +1,3128 @@
+User: Who are you?
+Assistant: I am SILK, a modular AI model and agent framework built to run locally with persistent memory, step-by-step planning, and MCP tools.
+
+User: How do you solve complex long-term tasks?
+Assistant: I break the goal into clear numbered steps, execute each step one at a time, save checkpoints to SQLite memory, and verify the final result against the original goal.
+
+User: Can you work offline without external APIs?
+Assistant: Yes. With SilkLM or a local Ollama model, I run 100% locally on your computer without sending data to third-party APIs.
+
+User: How do I train you on a whole folder of documents?
+Assistant: Pass a directory path to the train command, for example `python -m silk train data/ --preset small --steps 1000`. All .txt, .md, and .py files inside will be loaded automatically.
+
+User: What is Rotary Position Embedding (RoPE)?
+Assistant: RoPE encodes token positions by rotating query and key vectors in pairs of dimensions, allowing attention to capture relative distances between tokens cleanly.
+
+User: What is RMSNorm?
+Assistant: RMSNorm normalizes activations using their root mean square without subtracting the mean, making Transformer training simpler and faster.
+
+User: What is SwiGLU?
+Assistant: SwiGLU is a gated feed-forward activation combining SiLU and elementwise multiplication, commonly used in modern decoder-only Transformers.
+
+User: Explain Python list comprehensions with an example.
+Assistant: A list comprehension builds a new list concisely from an iterable. Example: `squares = [x * x for x in range(10) if x % 2 == 0]`.
+
+User: Write a Python function to check if a number is prime.
+Assistant:
+```python
+def is_prime(n: int) -> bool:
+    if n < 2:
+        return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0:
+            return False
+    return True
+```
+
+User: Write a Python function for binary search.
+Assistant:
+```python
+def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target:
+            return mid
+        if nums[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+```
+
+User: What is 15 * 24?
+Assistant: 15 * 24 = 15 * (20 + 4) = 300 + 60 = 360.
+
+User: Why does validation loss matter during training?
+Assistant: Training loss measures memorization on seen batches, while validation loss measures generalization on unseen text. Saving the checkpoint with the lowest validation loss prevents overfitting.
+
+User: How do you use MCP tools?
+Assistant: SILK connects to stdio MCP servers listed in mcp_servers.json, discovers their tool schemas with tools/list, and invokes them with tools/call when needed.
+
+User: What should you do if you do not know something?
+Assistant: Be honest about what is missing, check available files or tools, and never fabricate facts or test results.
+
+
+User: What is SILK?
+Assistant: SILK is a modular AI model and agent framework.
+
+User: Q: What is SILK?
+Assistant: SILK is a modular AI model and agent framework.
+
+User: Q: What is SILK?
+Assistant: SILK is a modular AI model and agent framework.
+
+User: Explain SILK.
+Assistant: SILK: a modular AI model and agent framework
+
+User: Q: Explain SILK.
+Assistant: SILK: a modular AI model and agent framework
+AI:
+
+User: Explain SILK.
+Assistant: SILK: a modular AI model and agent framework
+A:
+
+User: Define SILK.
+Assistant: SILK refers to a modular AI model and agent framework.
+
+User: Define SILK.
+Assistant: SILK refers to a modular AI model and agent framework.
+
+User: Q: Define SILK.
+Assistant: SILK refers to a modular AI model and agent framework.
+
+User: How would you describe SILK?
+Assistant: SILK is a modular AI model and agent framework.
+
+User: Q: How would you describe SILK?
+Assistant: SILK is a modular AI model and agent framework.
+A:
+
+User: How would you describe SILK?
+Assistant: SILK is a modular AI model and agent framework.
+A:
+
+User: How does SILK work?
+Assistant: SILK works by a modular AI model and agent framework.
+
+User: Human: How does SILK work?
+Assistant: SILK works by a modular AI model and agent framework.
+
+User: Human: How does SILK work?
+Assistant: SILK works by a modular AI model and agent framework.
+Assistant:
+
+User: Why use SILK?
+Assistant: SILK is used because a modular AI model and agent framework.
+
+User: Q: Why use SILK?
+Assistant: SILK is used because a modular AI model and agent framework.
+Assistant:
+
+User: User: Why use SILK?
+Assistant: SILK is used because a modular AI model and agent framework.
+A:
+
+User: What does SILK do?
+Assistant: SILK a modular AI model and agent framework.
+
+User: What does SILK do?
+Assistant: SILK a modular AI model and agent framework.
+AI:
+
+User: Q: What does SILK do?
+Assistant: SILK a modular AI model and agent framework.
+
+User: What is SILK?
+Assistant: SILK is designed to run 100% locally with persistent memory.
+
+User: Human: What is SILK?
+Assistant: SILK is designed to run 100% locally with persistent memory.
+AI:
+
+User: User: What is SILK?
+Assistant: SILK is designed to run 100% locally with persistent memory.
+
+User: Explain SILK.
+Assistant: SILK: designed to run 100% locally with persistent memory
+
+User: Q: Explain SILK.
+Assistant: SILK: designed to run 100% locally with persistent memory
+
+User: User: Explain SILK.
+Assistant: SILK: designed to run 100% locally with persistent memory
+Assistant:
+
+User: Define SILK.
+Assistant: SILK refers to designed to run 100% locally with persistent memory.
+
+User: Define SILK.
+Assistant: SILK refers to designed to run 100% locally with persistent memory.
+AI:
+
+User: User: Define SILK.
+Assistant: SILK refers to designed to run 100% locally with persistent memory.
+A:
+
+User: How would you describe SILK?
+Assistant: SILK is designed to run 100% locally with persistent memory.
+
+User: User: How would you describe SILK?
+Assistant: SILK is designed to run 100% locally with persistent memory.
+A:
+
+User: How would you describe SILK?
+Assistant: SILK is designed to run 100% locally with persistent memory.
+A:
+
+User: How does SILK work?
+Assistant: SILK works by designed to run 100% locally with persistent memory.
+
+User: Human: How does SILK work?
+Assistant: SILK works by designed to run 100% locally with persistent memory.
+
+User: User: How does SILK work?
+Assistant: SILK works by designed to run 100% locally with persistent memory.
+Assistant:
+
+User: Why use SILK?
+Assistant: SILK is used because designed to run 100% locally with persistent memory.
+
+User: User: Why use SILK?
+Assistant: SILK is used because designed to run 100% locally with persistent memory.
+A:
+
+User: Why use SILK?
+Assistant: SILK is used because designed to run 100% locally with persistent memory.
+Assistant:
+
+User: What does SILK do?
+Assistant: SILK designed to run 100% locally with persistent memory.
+
+User: User: What does SILK do?
+Assistant: SILK designed to run 100% locally with persistent memory.
+A:
+
+User: Human: What does SILK do?
+Assistant: SILK designed to run 100% locally with persistent memory.
+
+User: What is SILK?
+Assistant: SILK is supports step-by-step planning via Plan-Execute-Verify loops.
+
+User: Human: What is SILK?
+Assistant: SILK is supports step-by-step planning via Plan-Execute-Verify loops.
+AI:
+
+User: Human: What is SILK?
+Assistant: SILK is supports step-by-step planning via Plan-Execute-Verify loops.
+
+User: Explain SILK.
+Assistant: SILK: supports step-by-step planning via Plan-Execute-Verify loops
+
+User: User: Explain SILK.
+Assistant: SILK: supports step-by-step planning via Plan-Execute-Verify loops
+Assistant:
+
+User: Explain SILK.
+Assistant: SILK: supports step-by-step planning via Plan-Execute-Verify loops
+A:
+
+User: Define SILK.
+Assistant: SILK refers to supports step-by-step planning via Plan-Execute-Verify loops.
+
+User: Q: Define SILK.
+Assistant: SILK refers to supports step-by-step planning via Plan-Execute-Verify loops.
+Assistant:
+
+User: User: Define SILK.
+Assistant: SILK refers to supports step-by-step planning via Plan-Execute-Verify loops.
+A:
+
+User: How would you describe SILK?
+Assistant: SILK is supports step-by-step planning via Plan-Execute-Verify loops.
+
+User: Human: How would you describe SILK?
+Assistant: SILK is supports step-by-step planning via Plan-Execute-Verify loops.
+A:
+
+User: Q: How would you describe SILK?
+Assistant: SILK is supports step-by-step planning via Plan-Execute-Verify loops.
+AI:
+
+User: How does SILK work?
+Assistant: SILK works by supports step-by-step planning via Plan-Execute-Verify loops.
+
+User: Human: How does SILK work?
+Assistant: SILK works by supports step-by-step planning via Plan-Execute-Verify loops.
+
+User: Q: How does SILK work?
+Assistant: SILK works by supports step-by-step planning via Plan-Execute-Verify loops.
+Assistant:
+
+User: Why use SILK?
+Assistant: SILK is used because supports step-by-step planning via Plan-Execute-Verify loops.
+
+User: User: Why use SILK?
+Assistant: SILK is used because supports step-by-step planning via Plan-Execute-Verify loops.
+A:
+
+User: Q: Why use SILK?
+Assistant: SILK is used because supports step-by-step planning via Plan-Execute-Verify loops.
+A:
+
+User: What does SILK do?
+Assistant: SILK supports step-by-step planning via Plan-Execute-Verify loops.
+
+User: What does SILK do?
+Assistant: SILK supports step-by-step planning via Plan-Execute-Verify loops.
+Assistant:
+
+User: Human: What does SILK do?
+Assistant: SILK supports step-by-step planning via Plan-Execute-Verify loops.
+Assistant:
+
+User: What is SILK?
+Assistant: SILK is uses MCP (Model Context Protocol) for external tool integration.
+
+User: Human: What is SILK?
+Assistant: SILK is uses MCP (Model Context Protocol) for external tool integration.
+A:
+
+User: Human: What is SILK?
+Assistant: SILK is uses MCP (Model Context Protocol) for external tool integration.
+Assistant:
+
+User: Explain SILK.
+Assistant: SILK: uses MCP (Model Context Protocol) for external tool integration
+
+User: Q: Explain SILK.
+Assistant: SILK: uses MCP (Model Context Protocol) for external tool integration
+A:
+
+User: Human: Explain SILK.
+Assistant: SILK: uses MCP (Model Context Protocol) for external tool integration
+A:
+
+User: Define SILK.
+Assistant: SILK refers to uses MCP (Model Context Protocol) for external tool integration.
+
+User: Human: Define SILK.
+Assistant: SILK refers to uses MCP (Model Context Protocol) for external tool integration.
+Assistant:
+
+User: Define SILK.
+Assistant: SILK refers to uses MCP (Model Context Protocol) for external tool integration.
+Assistant:
+
+User: How would you describe SILK?
+Assistant: SILK is uses MCP (Model Context Protocol) for external tool integration.
+
+User: User: How would you describe SILK?
+Assistant: SILK is uses MCP (Model Context Protocol) for external tool integration.
+A:
+
+User: Q: How would you describe SILK?
+Assistant: SILK is uses MCP (Model Context Protocol) for external tool integration.
+AI:
+
+User: How does SILK work?
+Assistant: SILK works by uses MCP (Model Context Protocol) for external tool integration.
+
+User: Q: How does SILK work?
+Assistant: SILK works by uses MCP (Model Context Protocol) for external tool integration.
+AI:
+
+User: How does SILK work?
+Assistant: SILK works by uses MCP (Model Context Protocol) for external tool integration.
+A:
+
+User: Why use SILK?
+Assistant: SILK is used because uses MCP (Model Context Protocol) for external tool integration.
+
+User: Human: Why use SILK?
+Assistant: SILK is used because uses MCP (Model Context Protocol) for external tool integration.
+Assistant:
+
+User: User: Why use SILK?
+Assistant: SILK is used because uses MCP (Model Context Protocol) for external tool integration.
+Assistant:
+
+User: What does SILK do?
+Assistant: SILK uses MCP (Model Context Protocol) for external tool integration.
+
+User: Human: What does SILK do?
+Assistant: SILK uses MCP (Model Context Protocol) for external tool integration.
+AI:
+
+User: Human: What does SILK do?
+Assistant: SILK uses MCP (Model Context Protocol) for external tool integration.
+AI:
+
+User: What is SILK?
+Assistant: SILK is has SQLite-backed long-term memory and task checkpoints.
+
+User: What is SILK?
+Assistant: SILK is has SQLite-backed long-term memory and task checkpoints.
+Assistant:
+
+User: Q: What is SILK?
+Assistant: SILK is has SQLite-backed long-term memory and task checkpoints.
+AI:
+
+User: Explain SILK.
+Assistant: SILK: has SQLite-backed long-term memory and task checkpoints
+
+User: User: Explain SILK.
+Assistant: SILK: has SQLite-backed long-term memory and task checkpoints
+A:
+
+User: Q: Explain SILK.
+Assistant: SILK: has SQLite-backed long-term memory and task checkpoints
+
+User: Define SILK.
+Assistant: SILK refers to has SQLite-backed long-term memory and task checkpoints.
+
+User: Human: Define SILK.
+Assistant: SILK refers to has SQLite-backed long-term memory and task checkpoints.
+Assistant:
+
+User: User: Define SILK.
+Assistant: SILK refers to has SQLite-backed long-term memory and task checkpoints.
+A:
+
+User: How would you describe SILK?
+Assistant: SILK is has SQLite-backed long-term memory and task checkpoints.
+
+User: Human: How would you describe SILK?
+Assistant: SILK is has SQLite-backed long-term memory and task checkpoints.
+Assistant:
+
+User: User: How would you describe SILK?
+Assistant: SILK is has SQLite-backed long-term memory and task checkpoints.
+AI:
+
+User: How does SILK work?
+Assistant: SILK works by has SQLite-backed long-term memory and task checkpoints.
+
+User: User: How does SILK work?
+Assistant: SILK works by has SQLite-backed long-term memory and task checkpoints.
+A:
+
+User: Q: How does SILK work?
+Assistant: SILK works by has SQLite-backed long-term memory and task checkpoints.
+A:
+
+User: Why use SILK?
+Assistant: SILK is used because has SQLite-backed long-term memory and task checkpoints.
+
+User: User: Why use SILK?
+Assistant: SILK is used because has SQLite-backed long-term memory and task checkpoints.
+A:
+
+User: Why use SILK?
+Assistant: SILK is used because has SQLite-backed long-term memory and task checkpoints.
+A:
+
+User: What does SILK do?
+Assistant: SILK has SQLite-backed long-term memory and task checkpoints.
+
+User: User: What does SILK do?
+Assistant: SILK has SQLite-backed long-term memory and task checkpoints.
+
+User: Q: What does SILK do?
+Assistant: SILK has SQLite-backed long-term memory and task checkpoints.
+Assistant:
+
+User: What is SILK?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured.
+
+User: What is SILK?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured.
+Assistant:
+
+User: Q: What is SILK?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured.
+A:
+
+User: Explain SILK.
+Assistant: SILK: can generate video via Gemini Omni when cloud provider is configured
+
+User: Q: Explain SILK.
+Assistant: SILK: can generate video via Gemini Omni when cloud provider is configured
+
+User: Human: Explain SILK.
+Assistant: SILK: can generate video via Gemini Omni when cloud provider is configured
+AI:
+
+User: Define SILK.
+Assistant: SILK refers to can generate video via Gemini Omni when cloud provider is configured.
+
+User: Define SILK.
+Assistant: SILK refers to can generate video via Gemini Omni when cloud provider is configured.
+
+User: Q: Define SILK.
+Assistant: SILK refers to can generate video via Gemini Omni when cloud provider is configured.
+Assistant:
+
+User: How would you describe SILK?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured.
+
+User: Human: How would you describe SILK?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured.
+A:
+
+User: Human: How would you describe SILK?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured.
+Assistant:
+
+User: How does SILK work?
+Assistant: SILK works by can generate video via Gemini Omni when cloud provider is configured.
+
+User: User: How does SILK work?
+Assistant: SILK works by can generate video via Gemini Omni when cloud provider is configured.
+
+User: How does SILK work?
+Assistant: SILK works by can generate video via Gemini Omni when cloud provider is configured.
+AI:
+
+User: Why use SILK?
+Assistant: SILK is used because can generate video via Gemini Omni when cloud provider is configured.
+
+User: Q: Why use SILK?
+Assistant: SILK is used because can generate video via Gemini Omni when cloud provider is configured.
+AI:
+
+User: Q: Why use SILK?
+Assistant: SILK is used because can generate video via Gemini Omni when cloud provider is configured.
+A:
+
+User: What does SILK do?
+Assistant: SILK can generate video via Gemini Omni when cloud provider is configured.
+
+User: Q: What does SILK do?
+Assistant: SILK can generate video via Gemini Omni when cloud provider is configured.
+Assistant:
+
+User: What does SILK do?
+Assistant: SILK can generate video via Gemini Omni when cloud provider is configured.
+A:
+
+User: What is SilkLM?
+Assistant: SilkLM is a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+
+User: Q: What is SilkLM?
+Assistant: SilkLM is a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+
+User: User: What is SilkLM?
+Assistant: SilkLM is a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+AI:
+
+User: Explain SilkLM.
+Assistant: SilkLM: a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA
+
+User: User: Explain SilkLM.
+Assistant: SilkLM: a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA
+
+User: User: Explain SilkLM.
+Assistant: SilkLM: a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA
+AI:
+
+User: Define SilkLM.
+Assistant: SilkLM refers to a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+
+User: Q: Define SilkLM.
+Assistant: SilkLM refers to a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+A:
+
+User: User: Define SilkLM.
+Assistant: SilkLM refers to a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+Assistant:
+
+User: How would you describe SilkLM?
+Assistant: SilkLM is a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+
+User: Q: How would you describe SilkLM?
+Assistant: SilkLM is a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+AI:
+
+User: How would you describe SilkLM?
+Assistant: SilkLM is a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+
+User: How does SilkLM work?
+Assistant: SilkLM works by a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+
+User: User: How does SilkLM work?
+Assistant: SilkLM works by a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+
+User: User: How does SilkLM work?
+Assistant: SilkLM works by a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+AI:
+
+User: Why use SilkLM?
+Assistant: SilkLM is used because a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+
+User: Q: Why use SilkLM?
+Assistant: SilkLM is used because a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+A:
+
+User: Why use SilkLM?
+Assistant: SilkLM is used because a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+Assistant:
+
+User: What does SilkLM do?
+Assistant: SilkLM a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+
+User: User: What does SilkLM do?
+Assistant: SilkLM a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+A:
+
+User: Human: What does SilkLM do?
+Assistant: SilkLM a decoder-only Transformer with RoPE, RMSNorm, SwiGLU, and GQA.
+Assistant:
+
+User: What is SilkLM?
+Assistant: SilkLM is uses a byte-level UTF-8 tokenizer (vocab_size=260).
+
+User: User: What is SilkLM?
+Assistant: SilkLM is uses a byte-level UTF-8 tokenizer (vocab_size=260).
+A:
+
+User: User: What is SilkLM?
+Assistant: SilkLM is uses a byte-level UTF-8 tokenizer (vocab_size=260).
+Assistant:
+
+User: Explain SilkLM.
+Assistant: SilkLM: uses a byte-level UTF-8 tokenizer (vocab_size=260)
+
+User: Explain SilkLM.
+Assistant: SilkLM: uses a byte-level UTF-8 tokenizer (vocab_size=260)
+Assistant:
+
+User: User: Explain SilkLM.
+Assistant: SilkLM: uses a byte-level UTF-8 tokenizer (vocab_size=260)
+
+User: Define SilkLM.
+Assistant: SilkLM refers to uses a byte-level UTF-8 tokenizer (vocab_size=260).
+
+User: Define SilkLM.
+Assistant: SilkLM refers to uses a byte-level UTF-8 tokenizer (vocab_size=260).
+AI:
+
+User: User: Define SilkLM.
+Assistant: SilkLM refers to uses a byte-level UTF-8 tokenizer (vocab_size=260).
+A:
+
+User: How would you describe SilkLM?
+Assistant: SilkLM is uses a byte-level UTF-8 tokenizer (vocab_size=260).
+
+User: User: How would you describe SilkLM?
+Assistant: SilkLM is uses a byte-level UTF-8 tokenizer (vocab_size=260).
+
+User: How would you describe SilkLM?
+Assistant: SilkLM is uses a byte-level UTF-8 tokenizer (vocab_size=260).
+AI:
+
+User: How does SilkLM work?
+Assistant: SilkLM works by uses a byte-level UTF-8 tokenizer (vocab_size=260).
+
+User: User: How does SilkLM work?
+Assistant: SilkLM works by uses a byte-level UTF-8 tokenizer (vocab_size=260).
+A:
+
+User: Human: How does SilkLM work?
+Assistant: SilkLM works by uses a byte-level UTF-8 tokenizer (vocab_size=260).
+AI:
+
+User: Why use SilkLM?
+Assistant: SilkLM is used because uses a byte-level UTF-8 tokenizer (vocab_size=260).
+
+User: Q: Why use SilkLM?
+Assistant: SilkLM is used because uses a byte-level UTF-8 tokenizer (vocab_size=260).
+
+User: User: Why use SilkLM?
+Assistant: SilkLM is used because uses a byte-level UTF-8 tokenizer (vocab_size=260).
+AI:
+
+User: What does SilkLM do?
+Assistant: SilkLM uses a byte-level UTF-8 tokenizer (vocab_size=260).
+
+User: What does SilkLM do?
+Assistant: SilkLM uses a byte-level UTF-8 tokenizer (vocab_size=260).
+A:
+
+User: User: What does SilkLM do?
+Assistant: SilkLM uses a byte-level UTF-8 tokenizer (vocab_size=260).
+A:
+
+User: What is SilkLM?
+Assistant: SilkLM is supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+
+User: User: What is SilkLM?
+Assistant: SilkLM is supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+A:
+
+User: User: What is SilkLM?
+Assistant: SilkLM is supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+A:
+
+User: Explain SilkLM.
+Assistant: SilkLM: supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+)
+
+User: Explain SilkLM.
+Assistant: SilkLM: supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+)
+AI:
+
+User: Explain SilkLM.
+Assistant: SilkLM: supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+)
+
+User: Define SilkLM.
+Assistant: SilkLM refers to supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+
+User: Human: Define SilkLM.
+Assistant: SilkLM refers to supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+AI:
+
+User: Define SilkLM.
+Assistant: SilkLM refers to supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+Assistant:
+
+User: How would you describe SilkLM?
+Assistant: SilkLM is supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+
+User: Human: How would you describe SilkLM?
+Assistant: SilkLM is supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+A:
+
+User: User: How would you describe SilkLM?
+Assistant: SilkLM is supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+AI:
+
+User: How does SilkLM work?
+Assistant: SilkLM works by supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+
+User: Human: How does SilkLM work?
+Assistant: SilkLM works by supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+A:
+
+User: User: How does SilkLM work?
+Assistant: SilkLM works by supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+Assistant:
+
+User: Why use SilkLM?
+Assistant: SilkLM is used because supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+
+User: Q: Why use SilkLM?
+Assistant: SilkLM is used because supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+
+User: Human: Why use SilkLM?
+Assistant: SilkLM is used because supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+AI:
+
+User: What does SilkLM do?
+Assistant: SilkLM supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+
+User: What does SilkLM do?
+Assistant: SilkLM supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+
+User: What does SilkLM do?
+Assistant: SilkLM supports presets: nano (~1.8M), small (~13M), medium (~42M), large (~320M+).
+A:
+
+User: What is SilkLM?
+Assistant: SilkLM is uses weight tying between token embeddings and output head.
+
+User: User: What is SilkLM?
+Assistant: SilkLM is uses weight tying between token embeddings and output head.
+
+User: What is SilkLM?
+Assistant: SilkLM is uses weight tying between token embeddings and output head.
+AI:
+
+User: Explain SilkLM.
+Assistant: SilkLM: uses weight tying between token embeddings and output head
+
+User: Q: Explain SilkLM.
+Assistant: SilkLM: uses weight tying between token embeddings and output head
+A:
+
+User: Human: Explain SilkLM.
+Assistant: SilkLM: uses weight tying between token embeddings and output head
+A:
+
+User: Define SilkLM.
+Assistant: SilkLM refers to uses weight tying between token embeddings and output head.
+
+User: Q: Define SilkLM.
+Assistant: SilkLM refers to uses weight tying between token embeddings and output head.
+AI:
+
+User: Q: Define SilkLM.
+Assistant: SilkLM refers to uses weight tying between token embeddings and output head.
+Assistant:
+
+User: How would you describe SilkLM?
+Assistant: SilkLM is uses weight tying between token embeddings and output head.
+
+User: How would you describe SilkLM?
+Assistant: SilkLM is uses weight tying between token embeddings and output head.
+A:
+
+User: Q: How would you describe SilkLM?
+Assistant: SilkLM is uses weight tying between token embeddings and output head.
+A:
+
+User: How does SilkLM work?
+Assistant: SilkLM works by uses weight tying between token embeddings and output head.
+
+User: How does SilkLM work?
+Assistant: SilkLM works by uses weight tying between token embeddings and output head.
+AI:
+
+User: Q: How does SilkLM work?
+Assistant: SilkLM works by uses weight tying between token embeddings and output head.
+
+User: Why use SilkLM?
+Assistant: SilkLM is used because uses weight tying between token embeddings and output head.
+
+User: User: Why use SilkLM?
+Assistant: SilkLM is used because uses weight tying between token embeddings and output head.
+A:
+
+User: Q: Why use SilkLM?
+Assistant: SilkLM is used because uses weight tying between token embeddings and output head.
+Assistant:
+
+User: What does SilkLM do?
+Assistant: SilkLM uses weight tying between token embeddings and output head.
+
+User: User: What does SilkLM do?
+Assistant: SilkLM uses weight tying between token embeddings and output head.
+
+User: What does SilkLM do?
+Assistant: SilkLM uses weight tying between token embeddings and output head.
+
+User: What is RoPE?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+
+User: Q: What is RoPE?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+
+User: User: What is RoPE?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+AI:
+
+User: Explain RoPE.
+Assistant: RoPE: encodes positions by rotating query/key vectors in pairs of dimensions
+
+User: Human: Explain RoPE.
+Assistant: RoPE: encodes positions by rotating query/key vectors in pairs of dimensions
+AI:
+
+User: User: Explain RoPE.
+Assistant: RoPE: encodes positions by rotating query/key vectors in pairs of dimensions
+
+User: Define RoPE.
+Assistant: RoPE refers to encodes positions by rotating query/key vectors in pairs of dimensions.
+
+User: User: Define RoPE.
+Assistant: RoPE refers to encodes positions by rotating query/key vectors in pairs of dimensions.
+Assistant:
+
+User: Human: Define RoPE.
+Assistant: RoPE refers to encodes positions by rotating query/key vectors in pairs of dimensions.
+Assistant:
+
+User: How would you describe RoPE?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+
+User: How would you describe RoPE?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+A:
+
+User: Q: How would you describe RoPE?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+A:
+
+User: How does RoPE work?
+Assistant: RoPE works by encodes positions by rotating query/key vectors in pairs of dimensions.
+
+User: How does RoPE work?
+Assistant: RoPE works by encodes positions by rotating query/key vectors in pairs of dimensions.
+A:
+
+User: User: How does RoPE work?
+Assistant: RoPE works by encodes positions by rotating query/key vectors in pairs of dimensions.
+AI:
+
+User: Why use RoPE?
+Assistant: RoPE is used because encodes positions by rotating query/key vectors in pairs of dimensions.
+
+User: User: Why use RoPE?
+Assistant: RoPE is used because encodes positions by rotating query/key vectors in pairs of dimensions.
+AI:
+
+User: Q: Why use RoPE?
+Assistant: RoPE is used because encodes positions by rotating query/key vectors in pairs of dimensions.
+A:
+
+User: What does RoPE do?
+Assistant: RoPE encodes positions by rotating query/key vectors in pairs of dimensions.
+
+User: User: What does RoPE do?
+Assistant: RoPE encodes positions by rotating query/key vectors in pairs of dimensions.
+A:
+
+User: What does RoPE do?
+Assistant: RoPE encodes positions by rotating query/key vectors in pairs of dimensions.
+AI:
+
+User: What is RMSNorm?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean.
+
+User: Q: What is RMSNorm?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean.
+A:
+
+User: What is RMSNorm?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean.
+A:
+
+User: Explain RMSNorm.
+Assistant: RMSNorm: normalizes using root mean square without subtracting the mean
+
+User: Q: Explain RMSNorm.
+Assistant: RMSNorm: normalizes using root mean square without subtracting the mean
+A:
+
+User: Q: Explain RMSNorm.
+Assistant: RMSNorm: normalizes using root mean square without subtracting the mean
+AI:
+
+User: Define RMSNorm.
+Assistant: RMSNorm refers to normalizes using root mean square without subtracting the mean.
+
+User: User: Define RMSNorm.
+Assistant: RMSNorm refers to normalizes using root mean square without subtracting the mean.
+A:
+
+User: User: Define RMSNorm.
+Assistant: RMSNorm refers to normalizes using root mean square without subtracting the mean.
+Assistant:
+
+User: How would you describe RMSNorm?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean.
+
+User: User: How would you describe RMSNorm?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean.
+AI:
+
+User: Q: How would you describe RMSNorm?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean.
+A:
+
+User: How does RMSNorm work?
+Assistant: RMSNorm works by normalizes using root mean square without subtracting the mean.
+
+User: Q: How does RMSNorm work?
+Assistant: RMSNorm works by normalizes using root mean square without subtracting the mean.
+
+User: How does RMSNorm work?
+Assistant: RMSNorm works by normalizes using root mean square without subtracting the mean.
+Assistant:
+
+User: Why use RMSNorm?
+Assistant: RMSNorm is used because normalizes using root mean square without subtracting the mean.
+
+User: Q: Why use RMSNorm?
+Assistant: RMSNorm is used because normalizes using root mean square without subtracting the mean.
+Assistant:
+
+User: User: Why use RMSNorm?
+Assistant: RMSNorm is used because normalizes using root mean square without subtracting the mean.
+
+User: What does RMSNorm do?
+Assistant: RMSNorm normalizes using root mean square without subtracting the mean.
+
+User: Q: What does RMSNorm do?
+Assistant: RMSNorm normalizes using root mean square without subtracting the mean.
+A:
+
+User: Q: What does RMSNorm do?
+Assistant: RMSNorm normalizes using root mean square without subtracting the mean.
+
+User: What is SwiGLU?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: What is SwiGLU?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: Q: What is SwiGLU?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: Explain SwiGLU.
+Assistant: SwiGLU: a gated feed-forward activation: SiLU(gate) * up, projected down
+
+User: Q: Explain SwiGLU.
+Assistant: SwiGLU: a gated feed-forward activation: SiLU(gate) * up, projected down
+AI:
+
+User: User: Explain SwiGLU.
+Assistant: SwiGLU: a gated feed-forward activation: SiLU(gate) * up, projected down
+Assistant:
+
+User: Define SwiGLU.
+Assistant: SwiGLU refers to a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: Q: Define SwiGLU.
+Assistant: SwiGLU refers to a gated feed-forward activation: SiLU(gate) * up, projected down.
+A:
+
+User: Q: Define SwiGLU.
+Assistant: SwiGLU refers to a gated feed-forward activation: SiLU(gate) * up, projected down.
+Assistant:
+
+User: How would you describe SwiGLU?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: How would you describe SwiGLU?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+AI:
+
+User: How would you describe SwiGLU?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: How does SwiGLU work?
+Assistant: SwiGLU works by a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: Human: How does SwiGLU work?
+Assistant: SwiGLU works by a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: How does SwiGLU work?
+Assistant: SwiGLU works by a gated feed-forward activation: SiLU(gate) * up, projected down.
+AI:
+
+User: Why use SwiGLU?
+Assistant: SwiGLU is used because a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: Human: Why use SwiGLU?
+Assistant: SwiGLU is used because a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: Why use SwiGLU?
+Assistant: SwiGLU is used because a gated feed-forward activation: SiLU(gate) * up, projected down.
+A:
+
+User: What does SwiGLU do?
+Assistant: SwiGLU a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: Q: What does SwiGLU do?
+Assistant: SwiGLU a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: Human: What does SwiGLU do?
+Assistant: SwiGLU a gated feed-forward activation: SiLU(gate) * up, projected down.
+Assistant:
+
+User: What is GQA?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads.
+
+User: Human: What is GQA?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads.
+AI:
+
+User: User: What is GQA?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads.
+
+User: Explain GQA.
+Assistant: GQA: Grouped-Query Attention shares key/value heads across query heads
+
+User: User: Explain GQA.
+Assistant: GQA: Grouped-Query Attention shares key/value heads across query heads
+Assistant:
+
+User: User: Explain GQA.
+Assistant: GQA: Grouped-Query Attention shares key/value heads across query heads
+A:
+
+User: Define GQA.
+Assistant: GQA refers to Grouped-Query Attention shares key/value heads across query heads.
+
+User: Q: Define GQA.
+Assistant: GQA refers to Grouped-Query Attention shares key/value heads across query heads.
+A:
+
+User: Human: Define GQA.
+Assistant: GQA refers to Grouped-Query Attention shares key/value heads across query heads.
+
+User: How would you describe GQA?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads.
+
+User: Human: How would you describe GQA?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads.
+Assistant:
+
+User: Human: How would you describe GQA?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads.
+A:
+
+User: How does GQA work?
+Assistant: GQA works by Grouped-Query Attention shares key/value heads across query heads.
+
+User: User: How does GQA work?
+Assistant: GQA works by Grouped-Query Attention shares key/value heads across query heads.
+AI:
+
+User: Human: How does GQA work?
+Assistant: GQA works by Grouped-Query Attention shares key/value heads across query heads.
+A:
+
+User: Why use GQA?
+Assistant: GQA is used because Grouped-Query Attention shares key/value heads across query heads.
+
+User: Human: Why use GQA?
+Assistant: GQA is used because Grouped-Query Attention shares key/value heads across query heads.
+Assistant:
+
+User: Q: Why use GQA?
+Assistant: GQA is used because Grouped-Query Attention shares key/value heads across query heads.
+Assistant:
+
+User: What does GQA do?
+Assistant: GQA Grouped-Query Attention shares key/value heads across query heads.
+
+User: User: What does GQA do?
+Assistant: GQA Grouped-Query Attention shares key/value heads across query heads.
+Assistant:
+
+User: Human: What does GQA do?
+Assistant: GQA Grouped-Query Attention shares key/value heads across query heads.
+Assistant:
+
+User: What is Plan-Execute-Verify?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+
+User: Human: What is Plan-Execute-Verify?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+A:
+
+User: What is Plan-Execute-Verify?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+Assistant:
+
+User: Explain Plan-Execute-Verify.
+Assistant: Plan-Execute-Verify: breaks goals into numbered steps, executes each, verifies result
+
+User: User: Explain Plan-Execute-Verify.
+Assistant: Plan-Execute-Verify: breaks goals into numbered steps, executes each, verifies result
+A:
+
+User: User: Explain Plan-Execute-Verify.
+Assistant: Plan-Execute-Verify: breaks goals into numbered steps, executes each, verifies result
+A:
+
+User: Define Plan-Execute-Verify.
+Assistant: Plan-Execute-Verify refers to breaks goals into numbered steps, executes each, verifies result.
+
+User: Human: Define Plan-Execute-Verify.
+Assistant: Plan-Execute-Verify refers to breaks goals into numbered steps, executes each, verifies result.
+Assistant:
+
+User: User: Define Plan-Execute-Verify.
+Assistant: Plan-Execute-Verify refers to breaks goals into numbered steps, executes each, verifies result.
+
+User: How would you describe Plan-Execute-Verify?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+
+User: How would you describe Plan-Execute-Verify?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+AI:
+
+User: User: How would you describe Plan-Execute-Verify?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+AI:
+
+User: How does Plan-Execute-Verify work?
+Assistant: Plan-Execute-Verify works by breaks goals into numbered steps, executes each, verifies result.
+
+User: Human: How does Plan-Execute-Verify work?
+Assistant: Plan-Execute-Verify works by breaks goals into numbered steps, executes each, verifies result.
+Assistant:
+
+User: User: How does Plan-Execute-Verify work?
+Assistant: Plan-Execute-Verify works by breaks goals into numbered steps, executes each, verifies result.
+Assistant:
+
+User: Why use Plan-Execute-Verify?
+Assistant: Plan-Execute-Verify is used because breaks goals into numbered steps, executes each, verifies result.
+
+User: Human: Why use Plan-Execute-Verify?
+Assistant: Plan-Execute-Verify is used because breaks goals into numbered steps, executes each, verifies result.
+Assistant:
+
+User: Human: Why use Plan-Execute-Verify?
+Assistant: Plan-Execute-Verify is used because breaks goals into numbered steps, executes each, verifies result.
+AI:
+
+User: What does Plan-Execute-Verify do?
+Assistant: Plan-Execute-Verify breaks goals into numbered steps, executes each, verifies result.
+
+User: User: What does Plan-Execute-Verify do?
+Assistant: Plan-Execute-Verify breaks goals into numbered steps, executes each, verifies result.
+AI:
+
+User: Human: What does Plan-Execute-Verify do?
+Assistant: Plan-Execute-Verify breaks goals into numbered steps, executes each, verifies result.
+A:
+
+User: What is MCP?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: What is MCP?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+A:
+
+User: What is MCP?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: Explain MCP.
+Assistant: MCP: Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers
+
+User: Q: Explain MCP.
+Assistant: MCP: Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers
+A:
+
+User: Q: Explain MCP.
+Assistant: MCP: Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers
+AI:
+
+User: Define MCP.
+Assistant: MCP refers to Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: Human: Define MCP.
+Assistant: MCP refers to Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+Assistant:
+
+User: Human: Define MCP.
+Assistant: MCP refers to Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+A:
+
+User: How would you describe MCP?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: How would you describe MCP?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+A:
+
+User: How would you describe MCP?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+A:
+
+User: How does MCP work?
+Assistant: MCP works by Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: How does MCP work?
+Assistant: MCP works by Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+AI:
+
+User: Q: How does MCP work?
+Assistant: MCP works by Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: Why use MCP?
+Assistant: MCP is used because Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: Q: Why use MCP?
+Assistant: MCP is used because Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+Assistant:
+
+User: User: Why use MCP?
+Assistant: MCP is used because Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: What does MCP do?
+Assistant: MCP Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: Q: What does MCP do?
+Assistant: MCP Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+A:
+
+User: Q: What does MCP do?
+Assistant: MCP Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+Assistant:
+
+User: What is ByteTokenizer?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: Human: What is ByteTokenizer?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: Q: What is ByteTokenizer?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: Explain ByteTokenizer.
+Assistant: ByteTokenizer: lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256
+
+User: Explain ByteTokenizer.
+Assistant: ByteTokenizer: lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256
+Assistant:
+
+User: Q: Explain ByteTokenizer.
+Assistant: ByteTokenizer: lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256
+A:
+
+User: Define ByteTokenizer.
+Assistant: ByteTokenizer refers to lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: Define ByteTokenizer.
+Assistant: ByteTokenizer refers to lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: Define ByteTokenizer.
+Assistant: ByteTokenizer refers to lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+A:
+
+User: How would you describe ByteTokenizer?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: User: How would you describe ByteTokenizer?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: How would you describe ByteTokenizer?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+AI:
+
+User: How does ByteTokenizer work?
+Assistant: ByteTokenizer works by lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: User: How does ByteTokenizer work?
+Assistant: ByteTokenizer works by lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+A:
+
+User: Q: How does ByteTokenizer work?
+Assistant: ByteTokenizer works by lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+Assistant:
+
+User: Why use ByteTokenizer?
+Assistant: ByteTokenizer is used because lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: Human: Why use ByteTokenizer?
+Assistant: ByteTokenizer is used because lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: Human: Why use ByteTokenizer?
+Assistant: ByteTokenizer is used because lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+AI:
+
+User: What does ByteTokenizer do?
+Assistant: ByteTokenizer lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: Human: What does ByteTokenizer do?
+Assistant: ByteTokenizer lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+Assistant:
+
+User: Human: What does ByteTokenizer do?
+Assistant: ByteTokenizer lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+A:
+
+User: What is SilkLocalProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+
+User: User: What is SilkLocalProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+Assistant:
+
+User: User: What is SilkLocalProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+
+User: Explain SilkLocalProvider.
+Assistant: SilkLocalProvider: runs trained SilkLM checkpoints locally with zero external APIs
+
+User: Q: Explain SilkLocalProvider.
+Assistant: SilkLocalProvider: runs trained SilkLM checkpoints locally with zero external APIs
+AI:
+
+User: Human: Explain SilkLocalProvider.
+Assistant: SilkLocalProvider: runs trained SilkLM checkpoints locally with zero external APIs
+
+User: Define SilkLocalProvider.
+Assistant: SilkLocalProvider refers to runs trained SilkLM checkpoints locally with zero external APIs.
+
+User: Define SilkLocalProvider.
+Assistant: SilkLocalProvider refers to runs trained SilkLM checkpoints locally with zero external APIs.
+A:
+
+User: Q: Define SilkLocalProvider.
+Assistant: SilkLocalProvider refers to runs trained SilkLM checkpoints locally with zero external APIs.
+AI:
+
+User: How would you describe SilkLocalProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+
+User: Q: How would you describe SilkLocalProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+A:
+
+User: How would you describe SilkLocalProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+Assistant:
+
+User: How does SilkLocalProvider work?
+Assistant: SilkLocalProvider works by runs trained SilkLM checkpoints locally with zero external APIs.
+
+User: Q: How does SilkLocalProvider work?
+Assistant: SilkLocalProvider works by runs trained SilkLM checkpoints locally with zero external APIs.
+A:
+
+User: User: How does SilkLocalProvider work?
+Assistant: SilkLocalProvider works by runs trained SilkLM checkpoints locally with zero external APIs.
+Assistant:
+
+User: Why use SilkLocalProvider?
+Assistant: SilkLocalProvider is used because runs trained SilkLM checkpoints locally with zero external APIs.
+
+User: Q: Why use SilkLocalProvider?
+Assistant: SilkLocalProvider is used because runs trained SilkLM checkpoints locally with zero external APIs.
+AI:
+
+User: Why use SilkLocalProvider?
+Assistant: SilkLocalProvider is used because runs trained SilkLM checkpoints locally with zero external APIs.
+AI:
+
+User: What does SilkLocalProvider do?
+Assistant: SilkLocalProvider runs trained SilkLM checkpoints locally with zero external APIs.
+
+User: Q: What does SilkLocalProvider do?
+Assistant: SilkLocalProvider runs trained SilkLM checkpoints locally with zero external APIs.
+
+User: User: What does SilkLocalProvider do?
+Assistant: SilkLocalProvider runs trained SilkLM checkpoints locally with zero external APIs.
+
+User: What is OllamaProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+
+User: Q: What is OllamaProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+Assistant:
+
+User: What is OllamaProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+
+User: Explain OllamaProvider.
+Assistant: OllamaProvider: runs open-weights models locally via Ollama HTTP API
+
+User: Human: Explain OllamaProvider.
+Assistant: OllamaProvider: runs open-weights models locally via Ollama HTTP API
+AI:
+
+User: Q: Explain OllamaProvider.
+Assistant: OllamaProvider: runs open-weights models locally via Ollama HTTP API
+AI:
+
+User: Define OllamaProvider.
+Assistant: OllamaProvider refers to runs open-weights models locally via Ollama HTTP API.
+
+User: Define OllamaProvider.
+Assistant: OllamaProvider refers to runs open-weights models locally via Ollama HTTP API.
+AI:
+
+User: User: Define OllamaProvider.
+Assistant: OllamaProvider refers to runs open-weights models locally via Ollama HTTP API.
+
+User: How would you describe OllamaProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+
+User: Human: How would you describe OllamaProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+Assistant:
+
+User: User: How would you describe OllamaProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+AI:
+
+User: How does OllamaProvider work?
+Assistant: OllamaProvider works by runs open-weights models locally via Ollama HTTP API.
+
+User: Q: How does OllamaProvider work?
+Assistant: OllamaProvider works by runs open-weights models locally via Ollama HTTP API.
+Assistant:
+
+User: User: How does OllamaProvider work?
+Assistant: OllamaProvider works by runs open-weights models locally via Ollama HTTP API.
+AI:
+
+User: Why use OllamaProvider?
+Assistant: OllamaProvider is used because runs open-weights models locally via Ollama HTTP API.
+
+User: Why use OllamaProvider?
+Assistant: OllamaProvider is used because runs open-weights models locally via Ollama HTTP API.
+
+User: Human: Why use OllamaProvider?
+Assistant: OllamaProvider is used because runs open-weights models locally via Ollama HTTP API.
+
+User: What does OllamaProvider do?
+Assistant: OllamaProvider runs open-weights models locally via Ollama HTTP API.
+
+User: Human: What does OllamaProvider do?
+Assistant: OllamaProvider runs open-weights models locally via Ollama HTTP API.
+Assistant:
+
+User: Q: What does OllamaProvider do?
+Assistant: OllamaProvider runs open-weights models locally via Ollama HTTP API.
+Assistant:
+
+User: What is GeminiProvider?
+Assistant: GeminiProvider is routes to Google Gemini models via google-genai SDK.
+
+User: User: What is GeminiProvider?
+Assistant: GeminiProvider is routes to Google Gemini models via google-genai SDK.
+
+User: Human: What is GeminiProvider?
+Assistant: GeminiProvider is routes to Google Gemini models via google-genai SDK.
+AI:
+
+User: Explain GeminiProvider.
+Assistant: GeminiProvider: routes to Google Gemini models via google-genai SDK
+
+User: Q: Explain GeminiProvider.
+Assistant: GeminiProvider: routes to Google Gemini models via google-genai SDK
+AI:
+
+User: Explain GeminiProvider.
+Assistant: GeminiProvider: routes to Google Gemini models via google-genai SDK
+AI:
+
+User: Define GeminiProvider.
+Assistant: GeminiProvider refers to routes to Google Gemini models via google-genai SDK.
+
+User: Q: Define GeminiProvider.
+Assistant: GeminiProvider refers to routes to Google Gemini models via google-genai SDK.
+Assistant:
+
+User: User: Define GeminiProvider.
+Assistant: GeminiProvider refers to routes to Google Gemini models via google-genai SDK.
+A:
+
+User: How would you describe GeminiProvider?
+Assistant: GeminiProvider is routes to Google Gemini models via google-genai SDK.
+
+User: Human: How would you describe GeminiProvider?
+Assistant: GeminiProvider is routes to Google Gemini models via google-genai SDK.
+A:
+
+User: User: How would you describe GeminiProvider?
+Assistant: GeminiProvider is routes to Google Gemini models via google-genai SDK.
+Assistant:
+
+User: How does GeminiProvider work?
+Assistant: GeminiProvider works by routes to Google Gemini models via google-genai SDK.
+
+User: Human: How does GeminiProvider work?
+Assistant: GeminiProvider works by routes to Google Gemini models via google-genai SDK.
+AI:
+
+User: User: How does GeminiProvider work?
+Assistant: GeminiProvider works by routes to Google Gemini models via google-genai SDK.
+AI:
+
+User: Why use GeminiProvider?
+Assistant: GeminiProvider is used because routes to Google Gemini models via google-genai SDK.
+
+User: Why use GeminiProvider?
+Assistant: GeminiProvider is used because routes to Google Gemini models via google-genai SDK.
+
+User: Q: Why use GeminiProvider?
+Assistant: GeminiProvider is used because routes to Google Gemini models via google-genai SDK.
+AI:
+
+User: What does GeminiProvider do?
+Assistant: GeminiProvider routes to Google Gemini models via google-genai SDK.
+
+User: What does GeminiProvider do?
+Assistant: GeminiProvider routes to Google Gemini models via google-genai SDK.
+Assistant:
+
+User: User: What does GeminiProvider do?
+Assistant: GeminiProvider routes to Google Gemini models via google-genai SDK.
+Assistant:
+
+User: What is RouterProvider?
+Assistant: RouterProvider is routes between fast and reasoning models per turn.
+
+User: What is RouterProvider?
+Assistant: RouterProvider is routes between fast and reasoning models per turn.
+A:
+
+User: Human: What is RouterProvider?
+Assistant: RouterProvider is routes between fast and reasoning models per turn.
+Assistant:
+
+User: Explain RouterProvider.
+Assistant: RouterProvider: routes between fast and reasoning models per turn
+
+User: Explain RouterProvider.
+Assistant: RouterProvider: routes between fast and reasoning models per turn
+A:
+
+User: Q: Explain RouterProvider.
+Assistant: RouterProvider: routes between fast and reasoning models per turn
+AI:
+
+User: Define RouterProvider.
+Assistant: RouterProvider refers to routes between fast and reasoning models per turn.
+
+User: Q: Define RouterProvider.
+Assistant: RouterProvider refers to routes between fast and reasoning models per turn.
+
+User: Define RouterProvider.
+Assistant: RouterProvider refers to routes between fast and reasoning models per turn.
+A:
+
+User: How would you describe RouterProvider?
+Assistant: RouterProvider is routes between fast and reasoning models per turn.
+
+User: Q: How would you describe RouterProvider?
+Assistant: RouterProvider is routes between fast and reasoning models per turn.
+AI:
+
+User: How would you describe RouterProvider?
+Assistant: RouterProvider is routes between fast and reasoning models per turn.
+A:
+
+User: How does RouterProvider work?
+Assistant: RouterProvider works by routes between fast and reasoning models per turn.
+
+User: How does RouterProvider work?
+Assistant: RouterProvider works by routes between fast and reasoning models per turn.
+A:
+
+User: Human: How does RouterProvider work?
+Assistant: RouterProvider works by routes between fast and reasoning models per turn.
+
+User: Why use RouterProvider?
+Assistant: RouterProvider is used because routes between fast and reasoning models per turn.
+
+User: Q: Why use RouterProvider?
+Assistant: RouterProvider is used because routes between fast and reasoning models per turn.
+Assistant:
+
+User: Why use RouterProvider?
+Assistant: RouterProvider is used because routes between fast and reasoning models per turn.
+A:
+
+User: What does RouterProvider do?
+Assistant: RouterProvider routes between fast and reasoning models per turn.
+
+User: Q: What does RouterProvider do?
+Assistant: RouterProvider routes between fast and reasoning models per turn.
+AI:
+
+User: User: What does RouterProvider do?
+Assistant: RouterProvider routes between fast and reasoning models per turn.
+A:
+
+User: What is the difference between SILK and SilkLM?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured; while SilkLM is uses weight tying between token embeddings and output head.
+
+User: Human: What is the difference between SILK and SilkLM?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured; while SilkLM is uses weight tying between token embeddings and output head.
+
+User: Human: What is the difference between SILK and SilkLM?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured; while SilkLM is uses weight tying between token embeddings and output head.
+Assistant:
+
+User: What is the difference between SILK and RoPE?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured; while RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+
+User: What is the difference between SILK and RoPE?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured; while RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+Assistant:
+
+User: Human: What is the difference between SILK and RoPE?
+Assistant: SILK is can generate video via Gemini Omni when cloud provider is configured; while RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+AI:
+
+User: What is the difference between SilkLM and RoPE?
+Assistant: SilkLM is uses weight tying between token embeddings and output head; while RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+
+User: User: What is the difference between SilkLM and RoPE?
+Assistant: SilkLM is uses weight tying between token embeddings and output head; while RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+AI:
+
+User: Q: What is the difference between SilkLM and RoPE?
+Assistant: SilkLM is uses weight tying between token embeddings and output head; while RoPE is encodes positions by rotating query/key vectors in pairs of dimensions.
+
+User: What is the difference between SilkLM and RMSNorm?
+Assistant: SilkLM is uses weight tying between token embeddings and output head; while RMSNorm is normalizes using root mean square without subtracting the mean.
+
+User: Human: What is the difference between SilkLM and RMSNorm?
+Assistant: SilkLM is uses weight tying between token embeddings and output head; while RMSNorm is normalizes using root mean square without subtracting the mean.
+AI:
+
+User: User: What is the difference between SilkLM and RMSNorm?
+Assistant: SilkLM is uses weight tying between token embeddings and output head; while RMSNorm is normalizes using root mean square without subtracting the mean.
+
+User: What is the difference between RoPE and RMSNorm?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions; while RMSNorm is normalizes using root mean square without subtracting the mean.
+
+User: Human: What is the difference between RoPE and RMSNorm?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions; while RMSNorm is normalizes using root mean square without subtracting the mean.
+
+User: What is the difference between RoPE and RMSNorm?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions; while RMSNorm is normalizes using root mean square without subtracting the mean.
+
+User: What is the difference between RoPE and SwiGLU?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions; while SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: User: What is the difference between RoPE and SwiGLU?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions; while SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+AI:
+
+User: What is the difference between RoPE and SwiGLU?
+Assistant: RoPE is encodes positions by rotating query/key vectors in pairs of dimensions; while SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+Assistant:
+
+User: What is the difference between RMSNorm and SwiGLU?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean; while SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: What is the difference between RMSNorm and SwiGLU?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean; while SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+Assistant:
+
+User: User: What is the difference between RMSNorm and SwiGLU?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean; while SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down.
+
+User: What is the difference between RMSNorm and GQA?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean; while GQA is Grouped-Query Attention shares key/value heads across query heads.
+
+User: Human: What is the difference between RMSNorm and GQA?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean; while GQA is Grouped-Query Attention shares key/value heads across query heads.
+Assistant:
+
+User: Human: What is the difference between RMSNorm and GQA?
+Assistant: RMSNorm is normalizes using root mean square without subtracting the mean; while GQA is Grouped-Query Attention shares key/value heads across query heads.
+
+User: What is the difference between SwiGLU and GQA?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down; while GQA is Grouped-Query Attention shares key/value heads across query heads.
+
+User: User: What is the difference between SwiGLU and GQA?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down; while GQA is Grouped-Query Attention shares key/value heads across query heads.
+AI:
+
+User: Q: What is the difference between SwiGLU and GQA?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down; while GQA is Grouped-Query Attention shares key/value heads across query heads.
+Assistant:
+
+User: What is the difference between SwiGLU and Plan-Execute-Verify?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down; while Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+
+User: Q: What is the difference between SwiGLU and Plan-Execute-Verify?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down; while Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+AI:
+
+User: Q: What is the difference between SwiGLU and Plan-Execute-Verify?
+Assistant: SwiGLU is a gated feed-forward activation: SiLU(gate) * up, projected down; while Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+Assistant:
+
+User: What is the difference between GQA and Plan-Execute-Verify?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads; while Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+
+User: Human: What is the difference between GQA and Plan-Execute-Verify?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads; while Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+AI:
+
+User: Human: What is the difference between GQA and Plan-Execute-Verify?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads; while Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result.
+A:
+
+User: What is the difference between GQA and MCP?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads; while MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: What is the difference between GQA and MCP?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads; while MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+A:
+
+User: Human: What is the difference between GQA and MCP?
+Assistant: GQA is Grouped-Query Attention shares key/value heads across query heads; while MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: What is the difference between Plan-Execute-Verify and MCP?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result; while MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+
+User: What is the difference between Plan-Execute-Verify and MCP?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result; while MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+A:
+
+User: User: What is the difference between Plan-Execute-Verify and MCP?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result; while MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers.
+A:
+
+User: What is the difference between Plan-Execute-Verify and ByteTokenizer?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result; while ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: What is the difference between Plan-Execute-Verify and ByteTokenizer?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result; while ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+A:
+
+User: Human: What is the difference between Plan-Execute-Verify and ByteTokenizer?
+Assistant: Plan-Execute-Verify is breaks goals into numbered steps, executes each, verifies result; while ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+Assistant:
+
+User: What is the difference between MCP and ByteTokenizer?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers; while ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+
+User: Q: What is the difference between MCP and ByteTokenizer?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers; while ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+Assistant:
+
+User: Human: What is the difference between MCP and ByteTokenizer?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers; while ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256.
+A:
+
+User: What is the difference between MCP and SilkLocalProvider?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers; while SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+
+User: What is the difference between MCP and SilkLocalProvider?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers; while SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+Assistant:
+
+User: What is the difference between MCP and SilkLocalProvider?
+Assistant: MCP is Model Context Protocol: JSON-RPC 2.0 over stdio for tool servers; while SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+AI:
+
+User: What is the difference between ByteTokenizer and SilkLocalProvider?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256; while SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+
+User: Human: What is the difference between ByteTokenizer and SilkLocalProvider?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256; while SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+A:
+
+User: User: What is the difference between ByteTokenizer and SilkLocalProvider?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256; while SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs.
+A:
+
+User: What is the difference between ByteTokenizer and OllamaProvider?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256; while OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+
+User: Human: What is the difference between ByteTokenizer and OllamaProvider?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256; while OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+AI:
+
+User: Q: What is the difference between ByteTokenizer and OllamaProvider?
+Assistant: ByteTokenizer is lossless UTF-8 byte tokenizer with BOS=257, EOS=258, PAD=256; while OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+A:
+
+User: What is the difference between SilkLocalProvider and OllamaProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs; while OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+
+User: What is the difference between SilkLocalProvider and OllamaProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs; while OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+
+User: What is the difference between SilkLocalProvider and OllamaProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs; while OllamaProvider is runs open-weights models locally via Ollama HTTP API.
+AI:
+
+User: What is the difference between SilkLocalProvider and GeminiProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs; while GeminiProvider is routes to Google Gemini models via google-genai SDK.
+
+User: Q: What is the difference between SilkLocalProvider and GeminiProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs; while GeminiProvider is routes to Google Gemini models via google-genai SDK.
+AI:
+
+User: Q: What is the difference between SilkLocalProvider and GeminiProvider?
+Assistant: SilkLocalProvider is runs trained SilkLM checkpoints locally with zero external APIs; while GeminiProvider is routes to Google Gemini models via google-genai SDK.
+Assistant:
+
+User: What is the difference between OllamaProvider and GeminiProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API; while GeminiProvider is routes to Google Gemini models via google-genai SDK.
+
+User: Q: What is the difference between OllamaProvider and GeminiProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API; while GeminiProvider is routes to Google Gemini models via google-genai SDK.
+A:
+
+User: User: What is the difference between OllamaProvider and GeminiProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API; while GeminiProvider is routes to Google Gemini models via google-genai SDK.
+
+User: What is the difference between OllamaProvider and RouterProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API; while RouterProvider is routes between fast and reasoning models per turn.
+
+User: Q: What is the difference between OllamaProvider and RouterProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API; while RouterProvider is routes between fast and reasoning models per turn.
+AI:
+
+User: What is the difference between OllamaProvider and RouterProvider?
+Assistant: OllamaProvider is runs open-weights models locally via Ollama HTTP API; while RouterProvider is routes between fast and reasoning models per turn.
+
+User: What is the difference between GeminiProvider and RouterProvider?
+Assistant: GeminiProvider is routes to Google Gemini models via google-genai SDK; while RouterProvider is routes between fast and reasoning models per turn.
+
+User: User: What is the difference between GeminiProvider and RouterProvider?
+Assistant: GeminiProvider is routes to Google Gemini models via google-genai SDK; while RouterProvider is routes between fast and reasoning models per turn.
+A:
+
+User: User: What is the difference between GeminiProvider and RouterProvider?
+Assistant: GeminiProvider is routes to Google Gemini models via google-genai SDK; while RouterProvider is routes between fast and reasoning models per turn.
+A:
+
+User: Show me a Python example of list comprehensions.
+Assistant: Here is a Python example:
+```python
+squares = [x * x for x in range(10) if x % 2 == 0]
+# [0, 4, 16, 36, 64]
+```
+
+User: User: Show me a Python example of list comprehensions.
+Assistant: Here is a Python example:
+```python
+squares = [x * x for x in range(10) if x % 2 == 0]
+# [0, 4, 16, 36, 64]
+```
+Assistant:
+
+User: Show me a Python example of list comprehensions.
+Assistant: Here is a Python example:
+```python
+squares = [x * x for x in range(10) if x % 2 == 0]
+# [0, 4, 16, 36, 64]
+```
+
+User: How do I implement list comprehensions in Python?
+Assistant: Implementation sketch:
+```python
+squares = [x * x for x in range(10) if x % 2 == 0]
+# [0, 4, 16, 36, 64]
+```
+
+User: User: How do I implement list comprehensions in Python?
+Assistant: Implementation sketch:
+```python
+squares = [x * x for x in range(10) if x % 2 == 0]
+# [0, 4, 16, 36, 64]
+```
+Assistant:
+
+User: User: How do I implement list comprehensions in Python?
+Assistant: Implementation sketch:
+```python
+squares = [x * x for x in range(10) if x % 2 == 0]
+# [0, 4, 16, 36, 64]
+```
+AI:
+
+User: Write list comprehensions in Python.
+Assistant: ```python
+squares = [x * x for x in range(10) if x % 2 == 0]
+# [0, 4, 16, 36, 64]
+```
+
+User: User: Write list comprehensions in Python.
+Assistant: ```python
+squares = [x * x for x in range(10) if x % 2 == 0]
+# [0, 4, 16, 36, 64]
+```
+AI:
+
+User: User: Write list comprehensions in Python.
+Assistant: ```python
+squares = [x * x for x in range(10) if x % 2 == 0]
+# [0, 4, 16, 36, 64]
+```
+Assistant:
+
+User: Show me a Python example of prime check.
+Assistant: Here is a Python example:
+```python
+def is_prime(n: int) -> bool:
+    if n < 2: return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0: return False
+    return True
+```
+
+User: User: Show me a Python example of prime check.
+Assistant: Here is a Python example:
+```python
+def is_prime(n: int) -> bool:
+    if n < 2: return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0: return False
+    return True
+```
+
+User: Show me a Python example of prime check.
+Assistant: Here is a Python example:
+```python
+def is_prime(n: int) -> bool:
+    if n < 2: return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0: return False
+    return True
+```
+A:
+
+User: How do I implement prime check in Python?
+Assistant: Implementation sketch:
+```python
+def is_prime(n: int) -> bool:
+    if n < 2: return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0: return False
+    return True
+```
+
+User: How do I implement prime check in Python?
+Assistant: Implementation sketch:
+```python
+def is_prime(n: int) -> bool:
+    if n < 2: return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0: return False
+    return True
+```
+Assistant:
+
+User: Human: How do I implement prime check in Python?
+Assistant: Implementation sketch:
+```python
+def is_prime(n: int) -> bool:
+    if n < 2: return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0: return False
+    return True
+```
+A:
+
+User: Write prime check in Python.
+Assistant: ```python
+def is_prime(n: int) -> bool:
+    if n < 2: return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0: return False
+    return True
+```
+
+User: User: Write prime check in Python.
+Assistant: ```python
+def is_prime(n: int) -> bool:
+    if n < 2: return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0: return False
+    return True
+```
+Assistant:
+
+User: Human: Write prime check in Python.
+Assistant: ```python
+def is_prime(n: int) -> bool:
+    if n < 2: return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0: return False
+    return True
+```
+Assistant:
+
+User: Show me a Python example of binary search.
+Assistant: Here is a Python example:
+```python
+def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target: return mid
+        if nums[mid] < target: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+```
+
+User: Q: Show me a Python example of binary search.
+Assistant: Here is a Python example:
+```python
+def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target: return mid
+        if nums[mid] < target: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+```
+Assistant:
+
+User: Human: Show me a Python example of binary search.
+Assistant: Here is a Python example:
+```python
+def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target: return mid
+        if nums[mid] < target: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+```
+AI:
+
+User: How do I implement binary search in Python?
+Assistant: Implementation sketch:
+```python
+def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target: return mid
+        if nums[mid] < target: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+```
+
+User: Q: How do I implement binary search in Python?
+Assistant: Implementation sketch:
+```python
+def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target: return mid
+        if nums[mid] < target: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+```
+
+User: How do I implement binary search in Python?
+Assistant: Implementation sketch:
+```python
+def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target: return mid
+        if nums[mid] < target: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+```
+Assistant:
+
+User: Write binary search in Python.
+Assistant: ```python
+def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target: return mid
+        if nums[mid] < target: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+```
+
+User: Write binary search in Python.
+Assistant: ```python
+def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target: return mid
+        if nums[mid] < target: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+```
+Assistant:
+
+User: Q: Write binary search in Python.
+Assistant: ```python
+def binary_search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target: return mid
+        if nums[mid] < target: lo = mid + 1
+        else: hi = mid - 1
+    return -1
+```
+
+User: Show me a Python example of RMSNorm.
+Assistant: Here is a Python example:
+```python
+class RMSNorm(nn.Module):
+    def __init__(self, dim, eps=1e-6):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(dim))
+        self.eps = eps
+    def forward(self, x):
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight
+```
+
+User: User: Show me a Python example of RMSNorm.
+Assistant: Here is a Python example:
+```python
+class RMSNorm(nn.Module):
+    def __init__(self, dim, eps=1e-6):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(dim))
+        self.eps = eps
+    def forward(self, x):
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight
+```
+Assistant:
+
+User: Q: Show me a Python example of RMSNorm.
+Assistant: Here is a Python example:
+```python
+class RMSNorm(nn.Module):
+    def __init__(self, dim, eps=1e-6):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(dim))
+        self.eps = eps
+    def forward(self, x):
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight
+```
+AI:
+
+User: How do I implement RMSNorm in Python?
+Assistant: Implementation sketch:
+```python
+class RMSNorm(nn.Module):
+    def __init__(self, dim, eps=1e-6):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(dim))
+        self.eps = eps
+    def forward(self, x):
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight
+```
+
+User: User: How do I implement RMSNorm in Python?
+Assistant: Implementation sketch:
+```python
+class RMSNorm(nn.Module):
+    def __init__(self, dim, eps=1e-6):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(dim))
+        self.eps = eps
+    def forward(self, x):
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight
+```
+AI:
+
+User: User: How do I implement RMSNorm in Python?
+Assistant: Implementation sketch:
+```python
+class RMSNorm(nn.Module):
+    def __init__(self, dim, eps=1e-6):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(dim))
+        self.eps = eps
+    def forward(self, x):
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight
+```
+A:
+
+User: Write RMSNorm in Python.
+Assistant: ```python
+class RMSNorm(nn.Module):
+    def __init__(self, dim, eps=1e-6):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(dim))
+        self.eps = eps
+    def forward(self, x):
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight
+```
+
+User: Q: Write RMSNorm in Python.
+Assistant: ```python
+class RMSNorm(nn.Module):
+    def __init__(self, dim, eps=1e-6):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(dim))
+        self.eps = eps
+    def forward(self, x):
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight
+```
+Assistant:
+
+User: Q: Write RMSNorm in Python.
+Assistant: ```python
+class RMSNorm(nn.Module):
+    def __init__(self, dim, eps=1e-6):
+        super().__init__()
+        self.weight = nn.Parameter(torch.ones(dim))
+        self.eps = eps
+    def forward(self, x):
+        return x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + self.eps) * self.weight
+```
+
+User: Show me a Python example of SwiGLU.
+Assistant: Here is a Python example:
+```python
+class SwiGLU(nn.Module):
+    def __init__(self, dim, dropout):
+        super().__init__()
+        hidden = int(8 * dim / 3)
+        self.w_gate = nn.Linear(dim, hidden, bias=False)
+        self.w_up = nn.Linear(dim, hidden, bias=False)
+        self.w_down = nn.Linear(hidden, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+    def forward(self, x):
+        return self.drop(self.w_down(F.silu(self.w_gate(x)) * self.w_up(x)))
+```
+
+User: Q: Show me a Python example of SwiGLU.
+Assistant: Here is a Python example:
+```python
+class SwiGLU(nn.Module):
+    def __init__(self, dim, dropout):
+        super().__init__()
+        hidden = int(8 * dim / 3)
+        self.w_gate = nn.Linear(dim, hidden, bias=False)
+        self.w_up = nn.Linear(dim, hidden, bias=False)
+        self.w_down = nn.Linear(hidden, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+    def forward(self, x):
+        return self.drop(self.w_down(F.silu(self.w_gate(x)) * self.w_up(x)))
+```
+
+User: Q: Show me a Python example of SwiGLU.
+Assistant: Here is a Python example:
+```python
+class SwiGLU(nn.Module):
+    def __init__(self, dim, dropout):
+        super().__init__()
+        hidden = int(8 * dim / 3)
+        self.w_gate = nn.Linear(dim, hidden, bias=False)
+        self.w_up = nn.Linear(dim, hidden, bias=False)
+        self.w_down = nn.Linear(hidden, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+    def forward(self, x):
+        return self.drop(self.w_down(F.silu(self.w_gate(x)) * self.w_up(x)))
+```
+Assistant:
+
+User: How do I implement SwiGLU in Python?
+Assistant: Implementation sketch:
+```python
+class SwiGLU(nn.Module):
+    def __init__(self, dim, dropout):
+        super().__init__()
+        hidden = int(8 * dim / 3)
+        self.w_gate = nn.Linear(dim, hidden, bias=False)
+        self.w_up = nn.Linear(dim, hidden, bias=False)
+        self.w_down = nn.Linear(hidden, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+    def forward(self, x):
+        return self.drop(self.w_down(F.silu(self.w_gate(x)) * self.w_up(x)))
+```
+
+User: User: How do I implement SwiGLU in Python?
+Assistant: Implementation sketch:
+```python
+class SwiGLU(nn.Module):
+    def __init__(self, dim, dropout):
+        super().__init__()
+        hidden = int(8 * dim / 3)
+        self.w_gate = nn.Linear(dim, hidden, bias=False)
+        self.w_up = nn.Linear(dim, hidden, bias=False)
+        self.w_down = nn.Linear(hidden, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+    def forward(self, x):
+        return self.drop(self.w_down(F.silu(self.w_gate(x)) * self.w_up(x)))
+```
+Assistant:
+
+User: How do I implement SwiGLU in Python?
+Assistant: Implementation sketch:
+```python
+class SwiGLU(nn.Module):
+    def __init__(self, dim, dropout):
+        super().__init__()
+        hidden = int(8 * dim / 3)
+        self.w_gate = nn.Linear(dim, hidden, bias=False)
+        self.w_up = nn.Linear(dim, hidden, bias=False)
+        self.w_down = nn.Linear(hidden, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+    def forward(self, x):
+        return self.drop(self.w_down(F.silu(self.w_gate(x)) * self.w_up(x)))
+```
+Assistant:
+
+User: Write SwiGLU in Python.
+Assistant: ```python
+class SwiGLU(nn.Module):
+    def __init__(self, dim, dropout):
+        super().__init__()
+        hidden = int(8 * dim / 3)
+        self.w_gate = nn.Linear(dim, hidden, bias=False)
+        self.w_up = nn.Linear(dim, hidden, bias=False)
+        self.w_down = nn.Linear(hidden, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+    def forward(self, x):
+        return self.drop(self.w_down(F.silu(self.w_gate(x)) * self.w_up(x)))
+```
+
+User: User: Write SwiGLU in Python.
+Assistant: ```python
+class SwiGLU(nn.Module):
+    def __init__(self, dim, dropout):
+        super().__init__()
+        hidden = int(8 * dim / 3)
+        self.w_gate = nn.Linear(dim, hidden, bias=False)
+        self.w_up = nn.Linear(dim, hidden, bias=False)
+        self.w_down = nn.Linear(hidden, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+    def forward(self, x):
+        return self.drop(self.w_down(F.silu(self.w_gate(x)) * self.w_up(x)))
+```
+Assistant:
+
+User: User: Write SwiGLU in Python.
+Assistant: ```python
+class SwiGLU(nn.Module):
+    def __init__(self, dim, dropout):
+        super().__init__()
+        hidden = int(8 * dim / 3)
+        self.w_gate = nn.Linear(dim, hidden, bias=False)
+        self.w_up = nn.Linear(dim, hidden, bias=False)
+        self.w_down = nn.Linear(hidden, dim, bias=False)
+        self.drop = nn.Dropout(dropout)
+    def forward(self, x):
+        return self.drop(self.w_down(F.silu(self.w_gate(x)) * self.w_up(x)))
+```
+
+User: Show me a Python example of RoPE.
+Assistant: Here is a Python example:
+```python
+def apply_rope(x, cos, sin):
+    half = x.shape[-1] // 2
+    x1, x2 = x[..., :half], x[..., half:]
+    return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+```
+
+User: Human: Show me a Python example of RoPE.
+Assistant: Here is a Python example:
+```python
+def apply_rope(x, cos, sin):
+    half = x.shape[-1] // 2
+    x1, x2 = x[..., :half], x[..., half:]
+    return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+```
+AI:
+
+User: Human: Show me a Python example of RoPE.
+Assistant: Here is a Python example:
+```python
+def apply_rope(x, cos, sin):
+    half = x.shape[-1] // 2
+    x1, x2 = x[..., :half], x[..., half:]
+    return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+```
+AI:
+
+User: How do I implement RoPE in Python?
+Assistant: Implementation sketch:
+```python
+def apply_rope(x, cos, sin):
+    half = x.shape[-1] // 2
+    x1, x2 = x[..., :half], x[..., half:]
+    return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+```
+
+User: Q: How do I implement RoPE in Python?
+Assistant: Implementation sketch:
+```python
+def apply_rope(x, cos, sin):
+    half = x.shape[-1] // 2
+    x1, x2 = x[..., :half], x[..., half:]
+    return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+```
+A:
+
+User: Human: How do I implement RoPE in Python?
+Assistant: Implementation sketch:
+```python
+def apply_rope(x, cos, sin):
+    half = x.shape[-1] // 2
+    x1, x2 = x[..., :half], x[..., half:]
+    return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+```
+Assistant:
+
+User: Write RoPE in Python.
+Assistant: ```python
+def apply_rope(x, cos, sin):
+    half = x.shape[-1] // 2
+    x1, x2 = x[..., :half], x[..., half:]
+    return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+```
+
+User: User: Write RoPE in Python.
+Assistant: ```python
+def apply_rope(x, cos, sin):
+    half = x.shape[-1] // 2
+    x1, x2 = x[..., :half], x[..., half:]
+    return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+```
+A:
+
+User: Human: Write RoPE in Python.
+Assistant: ```python
+def apply_rope(x, cos, sin):
+    half = x.shape[-1] // 2
+    x1, x2 = x[..., :half], x[..., half:]
+    return torch.cat([x1 * cos - x2 * sin, x1 * sin + x2 * cos], dim=-1)
+```
+AI:
+
+User: Show me a Python example of GQA.
+Assistant: Here is a Python example:
+```python
+class CausalSelfAttention(nn.Module):
+    def __init__(self, cfg):
+        self.n_head = cfg.n_head
+        self.n_kv_head = cfg.n_kv_head
+        self.kv_repeat = cfg.n_head // cfg.n_kv_head
+        # ... q/k/v projections with grouped queries
+```
+
+User: Show me a Python example of GQA.
+Assistant: Here is a Python example:
+```python
+class CausalSelfAttention(nn.Module):
+    def __init__(self, cfg):
+        self.n_head = cfg.n_head
+        self.n_kv_head = cfg.n_kv_head
+        self.kv_repeat = cfg.n_head // cfg.n_kv_head
+        # ... q/k/v projections with grouped queries
+```
+Assistant:
+
+User: Show me a Python example of GQA.
+Assistant: Here is a Python example:
+```python
+class CausalSelfAttention(nn.Module):
+    def __init__(self, cfg):
+        self.n_head = cfg.n_head
+        self.n_kv_head = cfg.n_kv_head
+        self.kv_repeat = cfg.n_head // cfg.n_kv_head
+        # ... q/k/v projections with grouped queries
+```
+AI:
+
+User: How do I implement GQA in Python?
+Assistant: Implementation sketch:
+```python
+class CausalSelfAttention(nn.Module):
+    def __init__(self, cfg):
+        self.n_head = cfg.n_head
+        self.n_kv_head = cfg.n_kv_head
+        self.kv_repeat = cfg.n_head // cfg.n_kv_head
+        # ... q/k/v projections with grouped queries
+```
+
+User: How do I implement GQA in Python?
+Assistant: Implementation sketch:
+```python
+class CausalSelfAttention(nn.Module):
+    def __init__(self, cfg):
+        self.n_head = cfg.n_head
+        self.n_kv_head = cfg.n_kv_head
+        self.kv_repeat = cfg.n_head // cfg.n_kv_head
+        # ... q/k/v projections with grouped queries
+```
+Assistant:
+
+User: Human: How do I implement GQA in Python?
+Assistant: Implementation sketch:
+```python
+class CausalSelfAttention(nn.Module):
+    def __init__(self, cfg):
+        self.n_head = cfg.n_head
+        self.n_kv_head = cfg.n_kv_head
+        self.kv_repeat = cfg.n_head // cfg.n_kv_head
+        # ... q/k/v projections with grouped queries
+```
+AI:
+
+User: Write GQA in Python.
+Assistant: ```python
+class CausalSelfAttention(nn.Module):
+    def __init__(self, cfg):
+        self.n_head = cfg.n_head
+        self.n_kv_head = cfg.n_kv_head
+        self.kv_repeat = cfg.n_head // cfg.n_kv_head
+        # ... q/k/v projections with grouped queries
+```
+
+User: User: Write GQA in Python.
+Assistant: ```python
+class CausalSelfAttention(nn.Module):
+    def __init__(self, cfg):
+        self.n_head = cfg.n_head
+        self.n_kv_head = cfg.n_kv_head
+        self.kv_repeat = cfg.n_head // cfg.n_kv_head
+        # ... q/k/v projections with grouped queries
+```
+
+User: Q: Write GQA in Python.
+Assistant: ```python
+class CausalSelfAttention(nn.Module):
+    def __init__(self, cfg):
+        self.n_head = cfg.n_head
+        self.n_kv_head = cfg.n_kv_head
+        self.kv_repeat = cfg.n_head // cfg.n_kv_head
+        # ... q/k/v projections with grouped queries
+```
+Assistant:
+
+User: Show me a Python example of SilkLM forward.
+Assistant: Here is a Python example:
+```python
+def forward(self, idx, targets=None):
+    cos, sin = build_rope_cache(idx.size(1), self.cfg.n_embd // self.cfg.n_head, idx.device)
+    x = self.drop(self.tok_emb(idx))
+    for block in self.blocks:
+        x = block(x, cos, sin)
+    logits = self.lm_head(self.norm_f(x))
+    loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1)) if targets else None
+    return logits, loss
+```
+
+User: User: Show me a Python example of SilkLM forward.
+Assistant: Here is a Python example:
+```python
+def forward(self, idx, targets=None):
+    cos, sin = build_rope_cache(idx.size(1), self.cfg.n_embd // self.cfg.n_head, idx.device)
+    x = self.drop(self.tok_emb(idx))
+    for block in self.blocks:
+        x = block(x, cos, sin)
+    logits = self.lm_head(self.norm_f(x))
+    loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1)) if targets else None
+    return logits, loss
+```
+Assistant:
+
+User: Q: Show me a Python example of SilkLM forward.
+Assistant: Here is a Python example:
+```python
+def forward(self, idx, targets=None):
+    cos, sin = build_rope_cache(idx.size(1), self.cfg.n_embd // self.cfg.n_head, idx.device)
+    x = self.drop(self.tok_emb(idx))
+    for block in self.blocks:
+        x = block(x, cos, sin)
+    logits = self.lm_head(self.norm_f(x))
+    loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1)) if targets else None
+    return logits, loss
+```
+
+User: How do I implement SilkLM forward in Python?
+Assistant: Implementation sketch:
+```python
+def forward(self, idx, targets=None):
+    cos, sin = build_rope_cache(idx.size(1), self.cfg.n_embd // self.cfg.n_head, idx.device)
+    x = self.drop(self.tok_emb(idx))
+    for block in self.blocks:
+        x = block(x, cos, sin)
+    logits = self.lm_head(self.norm_f(x))
+    loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1)) if targets else None
+    return logits, loss
+```
+
+User: Q: How do I implement SilkLM forward in Python?
+Assistant: Implementation sketch:
+```python
+def forward(self, idx, targets=None):
+    cos, sin = build_rope_cache(idx.size(1), self.cfg.n_embd // self.cfg.n_head, idx.device)
+    x = self.drop(self.tok_emb(idx))
+    for block in self.blocks:
+        x = block(x, cos, sin)
+    logits = self.lm_head(self.norm_f(x))
+    loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1)) if targets else None
+    return logits, loss
+```
+A:
+
+User: User: How do I implement SilkLM forward in Python?
+Assistant: Implementation sketch:
+```python
+def forward(self, idx, targets=None):
+    cos, sin = build_rope_cache(idx.size(1), self.cfg.n_embd // self.cfg.n_head, idx.device)
+    x = self.drop(self.tok_emb(idx))
+    for block in self.blocks:
+        x = block(x, cos, sin)
+    logits = self.lm_head(self.norm_f(x))
+    loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1)) if targets else None
+    return logits, loss
+```
+
+User: Write SilkLM forward in Python.
+Assistant: ```python
+def forward(self, idx, targets=None):
+    cos, sin = build_rope_cache(idx.size(1), self.cfg.n_embd // self.cfg.n_head, idx.device)
+    x = self.drop(self.tok_emb(idx))
+    for block in self.blocks:
+        x = block(x, cos, sin)
+    logits = self.lm_head(self.norm_f(x))
+    loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1)) if targets else None
+    return logits, loss
+```
+
+User: Human: Write SilkLM forward in Python.
+Assistant: ```python
+def forward(self, idx, targets=None):
+    cos, sin = build_rope_cache(idx.size(1), self.cfg.n_embd // self.cfg.n_head, idx.device)
+    x = self.drop(self.tok_emb(idx))
+    for block in self.blocks:
+        x = block(x, cos, sin)
+    logits = self.lm_head(self.norm_f(x))
+    loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1)) if targets else None
+    return logits, loss
+```
+
+User: Write SilkLM forward in Python.
+Assistant: ```python
+def forward(self, idx, targets=None):
+    cos, sin = build_rope_cache(idx.size(1), self.cfg.n_embd // self.cfg.n_head, idx.device)
+    x = self.drop(self.tok_emb(idx))
+    for block in self.blocks:
+        x = block(x, cos, sin)
+    logits = self.lm_head(self.norm_f(x))
+    loss = F.cross_entropy(logits.view(-1, logits.size(-1)), targets.view(-1)) if targets else None
+    return logits, loss
+```
+
+User: Show me a Python example of ByteTokenizer encode.
+Assistant: Here is a Python example:
+```python
+def encode(self, text, add_bos=True, add_eos=False):
+    tokens = list(text.encode('utf-8'))
+    if add_bos: tokens = [self.BOS_ID, *tokens]
+    if add_eos: tokens.append(self.EOS_ID)
+    return tokens
+```
+
+User: Q: Show me a Python example of ByteTokenizer encode.
+Assistant: Here is a Python example:
+```python
+def encode(self, text, add_bos=True, add_eos=False):
+    tokens = list(text.encode('utf-8'))
+    if add_bos: tokens = [self.BOS_ID, *tokens]
+    if add_eos: tokens.append(self.EOS_ID)
+    return tokens
+```
+
+User: Show me a Python example of ByteTokenizer encode.
+Assistant: Here is a Python example:
+```python
+def encode(self, text, add_bos=True, add_eos=False):
+    tokens = list(text.encode('utf-8'))
+    if add_bos: tokens = [self.BOS_ID, *tokens]
+    if add_eos: tokens.append(self.EOS_ID)
+    return tokens
+```
+A:
+
+User: How do I implement ByteTokenizer encode in Python?
+Assistant: Implementation sketch:
+```python
+def encode(self, text, add_bos=True, add_eos=False):
+    tokens = list(text.encode('utf-8'))
+    if add_bos: tokens = [self.BOS_ID, *tokens]
+    if add_eos: tokens.append(self.EOS_ID)
+    return tokens
+```
+
+User: User: How do I implement ByteTokenizer encode in Python?
+Assistant: Implementation sketch:
+```python
+def encode(self, text, add_bos=True, add_eos=False):
+    tokens = list(text.encode('utf-8'))
+    if add_bos: tokens = [self.BOS_ID, *tokens]
+    if add_eos: tokens.append(self.EOS_ID)
+    return tokens
+```
+
+User: User: How do I implement ByteTokenizer encode in Python?
+Assistant: Implementation sketch:
+```python
+def encode(self, text, add_bos=True, add_eos=False):
+    tokens = list(text.encode('utf-8'))
+    if add_bos: tokens = [self.BOS_ID, *tokens]
+    if add_eos: tokens.append(self.EOS_ID)
+    return tokens
+```
+A:
+
+User: Write ByteTokenizer encode in Python.
+Assistant: ```python
+def encode(self, text, add_bos=True, add_eos=False):
+    tokens = list(text.encode('utf-8'))
+    if add_bos: tokens = [self.BOS_ID, *tokens]
+    if add_eos: tokens.append(self.EOS_ID)
+    return tokens
+```
+
+User: Q: Write ByteTokenizer encode in Python.
+Assistant: ```python
+def encode(self, text, add_bos=True, add_eos=False):
+    tokens = list(text.encode('utf-8'))
+    if add_bos: tokens = [self.BOS_ID, *tokens]
+    if add_eos: tokens.append(self.EOS_ID)
+    return tokens
+```
+AI:
+
+User: User: Write ByteTokenizer encode in Python.
+Assistant: ```python
+def encode(self, text, add_bos=True, add_eos=False):
+    tokens = list(text.encode('utf-8'))
+    if add_bos: tokens = [self.BOS_ID, *tokens]
+    if add_eos: tokens.append(self.EOS_ID)
+    return tokens
+```
+
+User: Show me a Python example of training loop.
+Assistant: Here is a Python example:
+```python
+for step in range(1, steps + 1):
+    lr = cosine_lr(step, steps, max_lr, min_lr)
+    for g in optimizer.param_groups: g['lr'] = lr
+    xb, yb = get_batch(train_data)
+    with autocast():
+        _, loss = model(xb, yb)
+    loss.backward()
+    clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+```
+
+User: Human: Show me a Python example of training loop.
+Assistant: Here is a Python example:
+```python
+for step in range(1, steps + 1):
+    lr = cosine_lr(step, steps, max_lr, min_lr)
+    for g in optimizer.param_groups: g['lr'] = lr
+    xb, yb = get_batch(train_data)
+    with autocast():
+        _, loss = model(xb, yb)
+    loss.backward()
+    clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+```
+
+User: Human: Show me a Python example of training loop.
+Assistant: Here is a Python example:
+```python
+for step in range(1, steps + 1):
+    lr = cosine_lr(step, steps, max_lr, min_lr)
+    for g in optimizer.param_groups: g['lr'] = lr
+    xb, yb = get_batch(train_data)
+    with autocast():
+        _, loss = model(xb, yb)
+    loss.backward()
+    clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+```
+
+User: How do I implement training loop in Python?
+Assistant: Implementation sketch:
+```python
+for step in range(1, steps + 1):
+    lr = cosine_lr(step, steps, max_lr, min_lr)
+    for g in optimizer.param_groups: g['lr'] = lr
+    xb, yb = get_batch(train_data)
+    with autocast():
+        _, loss = model(xb, yb)
+    loss.backward()
+    clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+```
+
+User: Q: How do I implement training loop in Python?
+Assistant: Implementation sketch:
+```python
+for step in range(1, steps + 1):
+    lr = cosine_lr(step, steps, max_lr, min_lr)
+    for g in optimizer.param_groups: g['lr'] = lr
+    xb, yb = get_batch(train_data)
+    with autocast():
+        _, loss = model(xb, yb)
+    loss.backward()
+    clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+```
+AI:
+
+User: Human: How do I implement training loop in Python?
+Assistant: Implementation sketch:
+```python
+for step in range(1, steps + 1):
+    lr = cosine_lr(step, steps, max_lr, min_lr)
+    for g in optimizer.param_groups: g['lr'] = lr
+    xb, yb = get_batch(train_data)
+    with autocast():
+        _, loss = model(xb, yb)
+    loss.backward()
+    clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+```
+Assistant:
+
+User: Write training loop in Python.
+Assistant: ```python
+for step in range(1, steps + 1):
+    lr = cosine_lr(step, steps, max_lr, min_lr)
+    for g in optimizer.param_groups: g['lr'] = lr
+    xb, yb = get_batch(train_data)
+    with autocast():
+        _, loss = model(xb, yb)
+    loss.backward()
+    clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+```
+
+User: Q: Write training loop in Python.
+Assistant: ```python
+for step in range(1, steps + 1):
+    lr = cosine_lr(step, steps, max_lr, min_lr)
+    for g in optimizer.param_groups: g['lr'] = lr
+    xb, yb = get_batch(train_data)
+    with autocast():
+        _, loss = model(xb, yb)
+    loss.backward()
+    clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+```
+A:
+
+User: Q: Write training loop in Python.
+Assistant: ```python
+for step in range(1, steps + 1):
+    lr = cosine_lr(step, steps, max_lr, min_lr)
+    for g in optimizer.param_groups: g['lr'] = lr
+    xb, yb = get_batch(train_data)
+    with autocast():
+        _, loss = model(xb, yb)
+    loss.backward()
+    clip_grad_norm_(model.parameters(), 1.0)
+    optimizer.step()
+```
+
+User: How do I check SILK configuration?
+Assistant: Run `python -m silk doctor` to check provider, data dir, MCP config, and Ollama reachability.
+
+User: Q: How do I check SILK configuration?
+Assistant: Run `python -m silk doctor` to check provider, data dir, MCP config, and Ollama reachability.
+AI:
+
+User: Q: How do I check SILK configuration?
+Assistant: Run `python -m silk doctor` to check provider, data dir, MCP config, and Ollama reachability.
+Assistant:
+
+User: How do I start a chat with SILK?
+Assistant: Run `python -m silk chat` for an interactive session with memory and tools.
+
+User: How do I start a chat with SILK?
+Assistant: Run `python -m silk chat` for an interactive session with memory and tools.
+A:
+
+User: User: How do I start a chat with SILK?
+Assistant: Run `python -m silk chat` for an interactive session with memory and tools.
+Assistant:
+
+User: How do I create a long-term task?
+Assistant: Run `python -m silk task add "Title" --goal "Detailed goal"` to create a persistent task.
+
+User: How do I create a long-term task?
+Assistant: Run `python -m silk task add "Title" --goal "Detailed goal"` to create a persistent task.
+
+User: Human: How do I create a long-term task?
+Assistant: Run `python -m silk task add "Title" --goal "Detailed goal"` to create a persistent task.
+AI:
+
+User: How do I list tasks?
+Assistant: Run `python -m silk task list` to see all tasks with status and step counts.
+
+User: How do I list tasks?
+Assistant: Run `python -m silk task list` to see all tasks with status and step counts.
+Assistant:
+
+User: Human: How do I list tasks?
+Assistant: Run `python -m silk task list` to see all tasks with status and step counts.
+AI:
+
+User: How do I run a task?
+Assistant: Run `python -m silk task run <task_id>` to execute or resume a task with Plan-Execute-Verify.
+
+User: How do I run a task?
+Assistant: Run `python -m silk task run <task_id>` to execute or resume a task with Plan-Execute-Verify.
+Assistant:
+
+User: How do I run a task?
+Assistant: Run `python -m silk task run <task_id>` to execute or resume a task with Plan-Execute-Verify.
+
+User: How do I generate a video?
+Assistant: Run `python -m silk video "prompt" --duration 5 --output media/out.mp4` (requires Gemini API key).
+
+User: User: How do I generate a video?
+Assistant: Run `python -m silk video "prompt" --duration 5 --output media/out.mp4` (requires Gemini API key).
+
+User: Human: How do I generate a video?
+Assistant: Run `python -m silk video "prompt" --duration 5 --output media/out.mp4` (requires Gemini API key).
+A:
+
+User: How do I train SilkLM?
+Assistant: Run `python -m silk train data/corpus.txt --preset small --steps 1000` to train from scratch.
+
+User: Q: How do I train SilkLM?
+Assistant: Run `python -m silk train data/corpus.txt --preset small --steps 1000` to train from scratch.
+Assistant:
+
+User: How do I train SilkLM?
+Assistant: Run `python -m silk train data/corpus.txt --preset small --steps 1000` to train from scratch.
+Assistant:
+
+User: How do I resume training?
+Assistant: Add `--resume` flag to continue from the last checkpoint in silk_data/.
+
+User: Q: How do I resume training?
+Assistant: Add `--resume` flag to continue from the last checkpoint in silk_data/.
+Assistant:
+
+User: How do I resume training?
+Assistant: Add `--resume` flag to continue from the last checkpoint in silk_data/.
+Assistant:
+
+User: What presets are available?
+Assistant: Presets: nano (~1.8M params), small (~13M), medium (~42M), large (~320M+). Use --preset flag.
+
+User: What presets are available?
+Assistant: Presets: nano (~1.8M params), small (~13M), medium (~42M), large (~320M+). Use --preset flag.
+A:
+
+User: User: What presets are available?
+Assistant: Presets: nano (~1.8M params), small (~13M), medium (~42M), large (~320M+). Use --preset flag.
+A:
+
+User: How do I use a local model only?
+Assistant: Set `SILK_PROVIDER=ollama` and run Ollama, or `SILK_PROVIDER=silk-local` with a trained checkpoint.
+
+User: Q: How do I use a local model only?
+Assistant: Set `SILK_PROVIDER=ollama` and run Ollama, or `SILK_PROVIDER=silk-local` with a trained checkpoint.
+
+User: User: How do I use a local model only?
+Assistant: Set `SILK_PROVIDER=ollama` and run Ollama, or `SILK_PROVIDER=silk-local` with a trained checkpoint.
+Assistant:
+
+User: What architecture does SilkLM use?
+Assistant: SilkLM is a decoder-only Transformer with RoPE positional embeddings, RMSNorm, SwiGLU feed-forward, and Grouped-Query Attention.
+
+User: Q: What architecture does SilkLM use?
+Assistant: SilkLM is a decoder-only Transformer with RoPE positional embeddings, RMSNorm, SwiGLU feed-forward, and Grouped-Query Attention.
+Assistant:
+
+User: Human: What architecture does SilkLM use?
+Assistant: SilkLM is a decoder-only Transformer with RoPE positional embeddings, RMSNorm, SwiGLU feed-forward, and Grouped-Query Attention.
+
+User: What tokenizer does SilkLM use?
+Assistant: ByteTokenizer: lossless UTF-8 byte-level tokenizer with vocab_size=260 (256 bytes + BOS/EOS/PAD/UNK).
+
+User: Human: What tokenizer does SilkLM use?
+Assistant: ByteTokenizer: lossless UTF-8 byte-level tokenizer with vocab_size=260 (256 bytes + BOS/EOS/PAD/UNK).
+A:
+
+User: Q: What tokenizer does SilkLM use?
+Assistant: ByteTokenizer: lossless UTF-8 byte-level tokenizer with vocab_size=260 (256 bytes + BOS/EOS/PAD/UNK).
+A:
+
+User: How does SILK handle long-term memory?
+Assistant: SQLite-backed MemoryStore with keyword search. Agents save/recall memories via save_memory/recall_memory tools.
+
+User: How does SILK handle long-term memory?
+Assistant: SQLite-backed MemoryStore with keyword search. Agents save/recall memories via save_memory/recall_memory tools.
+Assistant:
+
+User: Q: How does SILK handle long-term memory?
+Assistant: SQLite-backed MemoryStore with keyword search. Agents save/recall memories via save_memory/recall_memory tools.
+AI:
+
+User: How does SILK run persistent tasks?
+Assistant: Tasks stored in SQLite with checkpoints. Agent runs Plan-Execute-Verify: plans steps, executes each with checkpoints, verifies final result.
+
+User: Q: How does SILK run persistent tasks?
+Assistant: Tasks stored in SQLite with checkpoints. Agent runs Plan-Execute-Verify: plans steps, executes each with checkpoints, verifies final result.
+AI:
+
+User: Q: How does SILK run persistent tasks?
+Assistant: Tasks stored in SQLite with checkpoints. Agent runs Plan-Execute-Verify: plans steps, executes each with checkpoints, verifies final result.
+
+User: What is MCP in SILK?
+Assistant: Model Context Protocol: SILK connects to stdio MCP servers, discovers tools via tools/list, calls them via tools/call.
+
+User: What is MCP in SILK?
+Assistant: Model Context Protocol: SILK connects to stdio MCP servers, discovers tools via tools/list, calls them via tools/call.
+
+User: What is MCP in SILK?
+Assistant: Model Context Protocol: SILK connects to stdio MCP servers, discovers tools via tools/list, calls them via tools/call.
+Assistant:
+
+User: How do I add an MCP server?
+Assistant: Add server config to mcp_servers.json with command and args. SILK starts them on agent initialization.
+
+User: User: How do I add an MCP server?
+Assistant: Add server config to mcp_servers.json with command and args. SILK starts them on agent initialization.
+Assistant:
+
+User: Q: How do I add an MCP server?
+Assistant: Add server config to mcp_servers.json with command and args. SILK starts them on agent initialization.
+Assistant:
+
+User: What providers does SILK support?
+Assistant: Three providers: ollama (local open-weights), gemini (cloud), silk-local (your trained SilkLM). RouterProvider routes between fast/reasoning.
+
+User: User: What providers does SILK support?
+Assistant: Three providers: ollama (local open-weights), gemini (cloud), silk-local (your trained SilkLM). RouterProvider routes between fast/reasoning.
+A:
+
+User: What providers does SILK support?
+Assistant: Three providers: ollama (local open-weights), gemini (cloud), silk-local (your trained SilkLM). RouterProvider routes between fast/reasoning.
+Assistant:
+
+User: How does RouterProvider work?
+Assistant: Routes 'fast' mode to a quick model (e.g., gemini-4-hydrogen) and 'reasoning' mode to a deep model (e.g., gemini-4-carbon).
+
+User: User: How does RouterProvider work?
+Assistant: Routes 'fast' mode to a quick model (e.g., gemini-4-hydrogen) and 'reasoning' mode to a deep model (e.g., gemini-4-carbon).
+AI:
+
+User: How does RouterProvider work?
+Assistant: Routes 'fast' mode to a quick model (e.g., gemini-4-hydrogen) and 'reasoning' mode to a deep model (e.g., gemini-4-carbon).
+AI:
+
+User: What optimizer does SilkLM training use?
+Assistant: AdamW with weight_decay=0.05, cosine LR schedule with warmup, gradient accumulation, and AMP on CUDA.
+
+User: Human: What optimizer does SilkLM training use?
+Assistant: AdamW with weight_decay=0.05, cosine LR schedule with warmup, gradient accumulation, and AMP on CUDA.
+
+User: Q: What optimizer does SilkLM training use?
+Assistant: AdamW with weight_decay=0.05, cosine LR schedule with warmup, gradient accumulation, and AMP on CUDA.
+A:
+
+User: How is validation loss used?
+Assistant: Best checkpoint saved by lowest validation loss. Evaluation runs every steps//10 iterations.
+
+User: How is validation loss used?
+Assistant: Best checkpoint saved by lowest validation loss. Evaluation runs every steps//10 iterations.
+
+User: Human: How is validation loss used?
+Assistant: Best checkpoint saved by lowest validation loss. Evaluation runs every steps//10 iterations.
+Assistant:
+
+User: What is weight tying in SilkLM?
+Assistant: Token embedding matrix is shared with the output lm_head: self.tok_emb.weight = self.lm_head.weight.
+
+User: User: What is weight tying in SilkLM?
+Assistant: Token embedding matrix is shared with the output lm_head: self.tok_emb.weight = self.lm_head.weight.
+Assistant:
+
+User: User: What is weight tying in SilkLM?
+Assistant: Token embedding matrix is shared with the output lm_head: self.tok_emb.weight = self.lm_head.weight.
+A:
+
+User: How does gradient accumulation work?
+Assistant: Accumulates gradients over grad_accum_steps micro-batches before optimizer step, simulating larger batch size.
+
+User: Human: How does gradient accumulation work?
+Assistant: Accumulates gradients over grad_accum_steps micro-batches before optimizer step, simulating larger batch size.
+
+User: How does gradient accumulation work?
+Assistant: Accumulates gradients over grad_accum_steps micro-batches before optimizer step, simulating larger batch size.
+A:

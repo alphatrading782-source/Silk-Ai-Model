@@ -1,0 +1,241 @@
+# SILK Advanced Configuration
+# All settings for model, agent, training, and infrastructure
+
+# MODEL CONFIGURATION
+
+model:
+  # Preset: nano, small, medium, cpu-large, large, small-moe
+  preset: "medium"
+  
+  # Override specific parameters (optional)
+  # block_size: 512
+  # n_layer: 8
+  # n_head: 8
+  # n_kv_head: 4
+  # n_embd: 512
+  
+  # Advanced features
+  hidden_mult: 8/3
+  bias: false
+  norm_eps: 1e-5
+  rope_base: 10000
+  rope_scaling: null  # {"type": "yarn", "factor": 2.0}
+  attn_type: "sdpa"  # sdpa, flash2, windowed
+  window_size: 512
+  qk_norm: true
+  parallel_block: true
+  gradient_checkpointing: false
+  alibi: false
+  
+  # MoE (if using small-moe preset)
+  moe:
+    num_experts: 4
+    num_experts_per_tok: 2
+
+
+# TRAINING CONFIGURATION
+
+training:
+  # Data
+  data_path: "data/silk_corpus_xlarge.txt"
+  val_split: 0.05
+  stride: null  # null = block_size (non-overlapping)
+  
+  # Optimization
+  steps: 5000
+  batch_size: 4
+  grad_accum_steps: 4
+  lr: 2e-4
+  min_lr: 2e-5
+  warmup_steps: 500
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  eps: 1e-8
+  grad_clip: 1.0
+  
+  # LR Schedule
+  lr_schedule: "cosine"  # cosine, wsd
+  stable_steps: 0  # for WSD
+  
+  # Precision & Performance
+  use_amp: true
+  compile_model: false
+  num_workers: 0
+  pin_memory: false
+  
+  # EMA
+  ema_decay: 0.9999
+  
+  # Logging & Checkpoints
+  eval_every: 300
+  log_every: 100
+  save_every: 1000
+  
+  # Resume
+  resume: false
+  seed: 42
+  
+  # Output
+  out_dir: "silk_data_medium"
+
+
+# AGENT CONFIGURATION
+
+agent:
+  # Provider routing
+  default_mode: "fast"  # fast, reasoning, local
+  enable_reflection: true
+  enable_subagents: true
+  max_reflection_turns: 3
+  max_tool_turns: 10
+  max_task_steps: 12
+  max_replans: 2
+  
+  # Sub-agent providers (can use different models)
+  subagent_provider: "fast"  # fast, reasoning, local
+  
+  # Memory
+  memory_type: "advanced"  # basic, advanced
+  max_memories: 10000
+  consolidation_threshold: 100
+  
+  # System prompt
+  system_prompt: |
+    You are SILK, an advanced autonomous agent with persistent memory,
+    planning capabilities, and tool access. You excel at:
+    1. Breaking complex goals into executable steps
+    2. Using tools to gather information and take action
+    3. Reflecting on progress and self-correcting
+    4. Delegating to specialized sub-agents when beneficial
+    5. Maintaining long-term context across sessions
+    
+    Always plan before acting. Verify your work. Be honest about uncertainty.
+
+
+# PROVIDER CONFIGURATION
+
+providers:
+  # Local SilkLM
+  silk-local:
+    enabled: true
+    checkpoint: "silk_data_medium/silk_model.pt"
+    max_new_tokens: 256
+    temperature: 0.7
+    top_k: 40
+    top_p: 0.95
+    repetition_penalty: 1.05
+  
+  # Ollama (local open-weights)
+  ollama:
+    enabled: false
+    model: "qwen2.5:7b"
+    base_url: "http://localhost:11434"
+    timeout: 180
+  
+  # Gemini (cloud)
+  gemini:
+    enabled: false
+    fast_model: "gemini-4-hydrogen"
+    reasoning_model: "gemini-4-carbon"
+    api_key_env: "GEMINI_API_KEY"
+  
+  # Router
+  router:
+    enabled: true
+    fast: "silk-local"
+    reasoning: "silk-local"  # Could be different
+    default_mode: "fast"
+
+
+# MCP SERVERS
+
+mcp:
+  config_path: "mcp_servers.json"
+  
+  servers:
+    filesystem:
+      enabled: true
+      command: "python"
+      args: ["-m", "silk.mcp_servers.filesystem"]
+      env:
+        MCP_FILESYSTEM_ROOT: "."
+    
+    git:
+      enabled: true
+      command: "python"
+      args: ["-m", "silk.mcp_servers.git"]
+      env:
+        MCP_GIT_ROOT: "."
+    
+    shell:
+      enabled: true
+      command: "python"
+      args: ["-m", "silk.mcp_servers.shell"]
+      env:
+        MCP_SHELL_ROOT: "."
+        MCP_SHELL_ALLOWED: "python,pip,pytest,black,ruff,mypy,git,ls,cat,grep,find,mkdir"
+    
+    sqlite:
+      enabled: true
+      command: "python"
+      args: ["-m", "silk.mcp_servers.sqlite"]
+      env:
+        MCP_SQLITE_ROOT: "."
+        MCP_SQLITE_DB: "agent_data.db"
+    
+    web:
+      enabled: true
+      command: "python"
+      args: ["-m", "silk.mcp_servers.web"]
+      env:
+        MCP_WEB_ALLOWED: "api.github.com,raw.githubusercontent.com,pypi.org"
+        MCP_WEB_TIMEOUT: "30"
+
+
+# VIDEO GENERATION
+
+video:
+  enabled: false
+  model: "gemini-omni-1.2-flash"
+  api_key_env: "GEMINI_API_KEY"
+  default_duration: 10
+  default_aspect: "16:9"
+  default_resolution: "720p"
+
+
+# EVALUATION
+
+evaluation:
+  enabled: true
+  suites:
+    - "silk_knowledge"
+    - "coding"
+    - "reasoning"
+    - "agent"
+  
+  benchmark:
+    throughput: true
+    memory_scaling: true
+    context_sizes: [100, 500, 1000, 2000]
+    runs: 3
+
+
+# SELF-IMPROVEMENT
+
+self_improvement:
+  enabled: false
+  max_cycles: 10
+  training_steps_per_cycle: 1000
+  max_failures_per_cycle: 50
+  min_improvement_threshold: 0.02  # 2% pass rate improvement
+  auto_deploy: false
+
+
+# PATHS
+
+paths:
+  data_dir: "silk_data_medium"
+  corpus_dir: "data"
+  mcp_config: "mcp_servers.json"
+  logs_dir: "logs"
+  checkpoints_dir: "checkpoints"
