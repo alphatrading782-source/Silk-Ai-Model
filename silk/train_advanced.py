@@ -12,6 +12,7 @@ Features:
 - Evaluation with perplexity + bits-per-byte
 - Optional: curriculum learning (easy->hard data ordering)
 - Optional: data quality filtering
+- Optional: background upload of checkpoints to Hugging Face Hub
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ import json
 import math
 import os
 import random
+import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -260,6 +262,8 @@ def train_silk_model_advanced(
     stable_steps: int = 0,  # for WSD
     resume: bool = False,
     compile_model: bool = False,
+    hf_repo: Optional[str] = None,
+    hf_token: Optional[str] = None,
 ) -> Path:
     """Train SilkLM with advanced best practices."""
 
@@ -282,6 +286,9 @@ def train_silk_model_advanced(
     print(f"[Config] Steps: {steps}, Batch: {batch_size}, GradAccum: {grad_accum_steps}")
     print(f"[Config] LR: {lr}, MinLR: {min_lr}, Warmup: {warmup_steps}")
     print(f"[Config] EMA decay: {ema_decay}, AMP: {use_amp and device == 'cuda'}")
+
+    # Optional off-machine backup of checkpoints
+    backup = HFBackup(hf_repo, token=hf_token) if hf_repo else None
 
     # Load data
     print("[Data] Loading corpus...")
@@ -444,6 +451,8 @@ def train_silk_model_advanced(
                 state.best_val_ppl = val_ppl
                 _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path)
                 _save_ema(ema, ema_ckpt_path)
+                if backup is not None:
+                    backup.queue(ckpt_path, ema_ckpt_path, state_path)
                 print(f"  >>> New best! Saved to {ckpt_path}")
 
         # Periodic save
@@ -452,6 +461,8 @@ def train_silk_model_advanced(
             _save_checkpoint(model, optimizer, scaler, state, cfg, periodic_path)
             _save_ema(ema, out_dir / f"silk_model_ema_step{step}.pt")
             _prune_periodic_checkpoints(out_dir, keep=2)
+            if backup is not None:
+                backup.queue(periodic_path, out_dir / f"silk_model_ema_step{step}.pt")
 
     # Final eval with EMA weights
     print("[Final] Evaluating with EMA weights...")
@@ -471,6 +482,11 @@ def train_silk_model_advanced(
     # Save config
     config_path.write_text(json.dumps(cfg.to_dict(), indent=2), encoding="utf-8")
     state_path.write_text(json.dumps(state.to_dict(), indent=2), encoding="utf-8")
+
+    if backup is not None:
+        backup.queue(ckpt_path, ema_ckpt_path, state_path, config_path)
+        backup.wait()
+        print(f"[HF] Backup finished: {backup.uploaded} uploaded, {backup.failures} failed")
 
     return ckpt_path
 
@@ -550,6 +566,96 @@ def _prune_periodic_checkpoints(out_dir: Path, keep: int = 2) -> None:
                 pass
 
 
+class HFBackup:
+    """Mirror the newest checkpoints to a Hugging Face model repo.
+
+    Notebook hosts such as Kaggle delete the working directory when a session
+    ends, which loses training progress. Uploading every save means a run can
+    always be resumed from the Hub on any machine.
+
+    Only the newest version of each file name is uploaded, so slow uploads
+    cannot build up a backlog while training continues.
+    """
+
+    def __init__(
+        self,
+        repo_id: str,
+        token: Optional[str] = None,
+        private: bool = True,
+    ) -> None:
+        self.repo_id = repo_id
+        self.api: Any = None
+        self.uploaded = 0
+        self.failures = 0
+        self._latest: Dict[str, Path] = {}
+        self._cv = threading.Condition()
+
+        try:
+            from huggingface_hub import HfApi
+        except ImportError:
+            print(
+                "[HF] Backup disabled: huggingface_hub is not installed. "
+                "Run: pip install huggingface_hub"
+            )
+            return
+
+        try:
+            self.api = HfApi(token=token)
+            self.api.create_repo(repo_id, repo_type="model", private=private, exist_ok=True)
+            print(f"[HF] Backup enabled -> https://huggingface.co/{repo_id}")
+        except Exception as exc:
+            print(f"[HF] Backup disabled ({exc})")
+            self.api = None
+            return
+
+        threading.Thread(target=self._worker, daemon=True).start()
+
+    @property
+    def enabled(self) -> bool:
+        return self.api is not None
+
+    def queue(self, *paths: Path) -> None:
+        """Request an upload; a queued file is replaced by its newer version."""
+        if not self.enabled:
+            return
+        with self._cv:
+            for path in paths:
+                if path.is_file() and path.stat().st_size > 0:
+                    self._latest[path.name] = path
+            self._cv.notify()
+
+    def wait(self, timeout: float = 1800.0) -> None:
+        """Block until queued uploads finish (used before the process exits)."""
+        if not self.enabled:
+            return
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            with self._cv:
+                if not self._latest:
+                    return
+            time.sleep(1.0)
+
+    def _worker(self) -> None:
+        while True:
+            with self._cv:
+                while not self._latest:
+                    self._cv.wait()
+                name, path = next(iter(self._latest.items()))
+                del self._latest[name]
+            try:
+                self.api.upload_file(
+                    path_or_fileobj=str(path),
+                    path_in_repo=name,
+                    repo_id=self.repo_id,
+                    repo_type="model",
+                )
+                self.uploaded += 1
+                print(f"[HF] Uploaded {name}")
+            except Exception as exc:
+                self.failures += 1
+                print(f"[HF] Upload failed for {name}: {exc}")
+
+
 # ═══════════════════════════════════════════════════════════════════════
 # CLI ENTRY
 # ═══════════════════════════════════════════════════════════════════════
@@ -583,6 +689,16 @@ if __name__ == "__main__":
     parser.add_argument("--stable-steps", type=int, default=0)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--compile", action="store_true")
+    parser.add_argument(
+        "--hf-repo",
+        default=None,
+        help="Hugging Face repo id to back checkpoints up to, e.g. user/silk-model",
+    )
+    parser.add_argument(
+        "--hf-token",
+        default=None,
+        help="Hugging Face token (defaults to the HF_TOKEN environment variable)",
+    )
 
     args = parser.parse_args()
 
@@ -612,5 +728,7 @@ if __name__ == "__main__":
         stable_steps=args.stable_steps,
         resume=args.resume,
         compile_model=args.compile,
+        hf_repo=args.hf_repo,
+        hf_token=args.hf_token or os.environ.get("HF_TOKEN"),
     )
     print(f"\n[Done] Best checkpoint: {ckpt}")
