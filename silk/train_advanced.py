@@ -451,6 +451,7 @@ def train_silk_model_advanced(
             periodic_path = out_dir / f"silk_model_step{step}.pt"
             _save_checkpoint(model, optimizer, scaler, state, cfg, periodic_path)
             _save_ema(ema, out_dir / f"silk_model_ema_step{step}.pt")
+            _prune_periodic_checkpoints(out_dir, keep=2)
 
     # Final eval with EMA weights
     print("[Final] Evaluating with EMA weights...")
@@ -529,6 +530,24 @@ def _save_checkpoint(
 
 def _save_ema(ema: EMA, path: Path) -> None:
     torch.save(ema.shadow, path)
+
+
+def _prune_periodic_checkpoints(out_dir: Path, keep: int = 2) -> None:
+    """Delete old periodic checkpoints so a long run cannot fill the disk.
+
+    Each checkpoint is roughly model + optimizer state, so a 75M model costs
+    ~0.9 GB. Keeping every one of them quickly exceeds Kaggle's output quota.
+    """
+    for pattern in ("silk_model_step*.pt", "silk_model_ema_step*.pt"):
+        try:
+            files = sorted(out_dir.glob(pattern), key=lambda p: p.stat().st_mtime)
+        except OSError:
+            continue
+        for old in files[:-keep] if keep > 0 else files:
+            try:
+                old.unlink()
+            except OSError:
+                pass
 
 
 # ═══════════════════════════════════════════════════════════════════════
