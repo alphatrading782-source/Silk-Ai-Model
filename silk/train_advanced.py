@@ -461,8 +461,6 @@ def train_silk_model_advanced(
             _save_checkpoint(model, optimizer, scaler, state, cfg, periodic_path)
             _save_ema(ema, out_dir / f"silk_model_ema_step{step}.pt")
             _prune_periodic_checkpoints(out_dir, keep=2)
-            if backup is not None:
-                backup.queue(periodic_path, out_dir / f"silk_model_ema_step{step}.pt")
 
     # Final eval with EMA weights
     print("[Final] Evaluating with EMA weights...")
