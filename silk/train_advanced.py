@@ -261,6 +261,7 @@ def train_silk_model_advanced(
     lr_schedule: str = "cosine",  # "cosine" or "wsd"
     stable_steps: int = 0,  # for WSD
     resume: bool = False,
+    reset_best: bool = False,
     compile_model: bool = False,
     hf_repo: Optional[str] = None,
     hf_token: Optional[str] = None,
@@ -296,16 +297,29 @@ def train_silk_model_advanced(
     tokenizer = ByteTokenizer()
     print(f"[Data] Corpus: {len(text):,} chars")
 
+    # Resume payload must be loaded BEFORE the optimizer/EMA are built: otherwise
+    # they stay bound to a model instance that is later replaced, and no gradients
+    # ever reach the optimizer (silent no-op training / AMP scaler assertion).
+    payload = None
+    if resume and ckpt_path.is_file() and state_path.is_file():
+        print(f"[Resume] Loading from {ckpt_path}")
+        payload = torch.load(ckpt_path, map_location=device_obj)
+
     # Model config
-    cfg = SilkModelConfig.from_preset(
-        preset,
-        **{k: v for k, v in {"block_size": block_size}.items() if v is not None}
-    )
+    if payload is not None:
+        cfg = SilkModelConfig(**payload["config"])
+    else:
+        cfg = SilkModelConfig.from_preset(
+            preset,
+            **{k: v for k, v in {"block_size": block_size}.items() if v is not None}
+        )
     print(f"[Model] {cfg.n_layer}L, {cfg.n_head}H, {cfg.n_kv_head}KV, {cfg.n_embd}D, block={cfg.block_size}")
     print(f"[Model] Attn: {cfg.attn_type}, Parallel: {cfg.parallel_block}, QKNorm: {cfg.qk_norm}")
 
     # Create model
     model = SilkLM(cfg).to(device_obj)
+    if payload is not None:
+        model.load_state_dict(payload["state_dict"])
     print(f"[Model] Parameters: {model.param_count:,}")
 
     if compile_model and hasattr(torch, "compile") and device == "cuda":
@@ -334,12 +348,18 @@ def train_silk_model_advanced(
         eps=eps,
         fused=(device == "cuda"),
     )
+    if payload is not None:
+        optimizer.load_state_dict(payload["optimizer"])
 
     # EMA
     ema = EMA(model, decay=ema_decay, device=device)
+    if payload is not None and ema_ckpt_path.is_file():
+        ema.shadow = torch.load(ema_ckpt_path, map_location=device_obj)
 
     # AMP scaler
     scaler = GradScaler(enabled=(use_amp and device == "cuda"))
+    if payload is not None:
+        scaler.load_state_dict(payload["scaler"])
 
     # Data loaders
     train_loader, val_loader = _create_dataloaders(
@@ -348,25 +368,17 @@ def train_silk_model_advanced(
     )
     print(f"[Data] Train batches: {len(train_loader)}, Val batches: {len(val_loader)}")
 
-    # Resume
+    # Training state
     state = TrainState()
     start_step = 0
 
-    if resume and ckpt_path.is_file() and state_path.is_file():
-        print(f"[Resume] Loading from {ckpt_path}")
-        payload = torch.load(ckpt_path, map_location=device_obj)
-        cfg = SilkModelConfig(**payload["config"])
-        model = SilkLM(cfg).to(device_obj)
-        model.load_state_dict(payload["state_dict"])
-        optimizer.load_state_dict(payload["optimizer"])
-        scaler.load_state_dict(payload["scaler"])
+    if payload is not None:
         state = TrainState.from_dict(payload["train_state"])
         start_step = state.step
-
-        # Load EMA
-        if ema_ckpt_path.is_file():
-            ema_shadow = torch.load(ema_ckpt_path, map_location=device_obj)
-            ema.shadow = ema_shadow
+        if reset_best:
+            state.best_val_loss = float("inf")
+            state.best_val_ppl = float("inf")
+            print("[Resume] Reset best val loss (new corpus) — first eval becomes the new best")
         print(f"[Resume] Resumed at step {start_step}")
 
     # Training loop
@@ -467,15 +479,18 @@ def train_silk_model_advanced(
     original = ema.apply_shadow(model)
     final_val_loss = _evaluate(model, val_loader, device_obj, use_amp)
     final_val_ppl = math.exp(min(final_val_loss, 20))
-    ema.restore(model, original)
 
     print(f"[Final] EMA val_loss={final_val_loss:.4f} | ppl={final_val_ppl:.2f}")
 
-    # Save final EMA as primary if better
+    # Save final EMA as primary if better (keep the EMA weights in the saved file)
     if final_val_loss < state.best_val_loss:
+        state.best_val_loss = final_val_loss
+        state.best_val_ppl = final_val_ppl
         _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path)
         _save_ema(ema, ema_ckpt_path)
         print(f"[Final] EMA model is best, saved as primary checkpoint")
+
+    ema.restore(model, original)
 
     # Save config
     config_path.write_text(json.dumps(cfg.to_dict(), indent=2), encoding="utf-8")
@@ -686,6 +701,11 @@ if __name__ == "__main__":
     parser.add_argument("--lr-schedule", choices=["cosine", "wsd"], default="cosine")
     parser.add_argument("--stable-steps", type=int, default=0)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument(
+        "--reset-best",
+        action="store_true",
+        help="On resume, ignore the checkpoint's best val loss (use when switching to a new corpus)",
+    )
     parser.add_argument("--compile", action="store_true")
     parser.add_argument(
         "--hf-repo",
@@ -725,6 +745,7 @@ if __name__ == "__main__":
         lr_schedule=args.lr_schedule,
         stable_steps=args.stable_steps,
         resume=args.resume,
+        reset_best=args.reset_best,
         compile_model=args.compile,
         hf_repo=args.hf_repo,
         hf_token=args.hf_token or os.environ.get("HF_TOKEN"),
