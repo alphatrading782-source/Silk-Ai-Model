@@ -17,6 +17,7 @@ Features:
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -217,6 +218,7 @@ class TrainState:
     epoch: int = 0
     best_val_loss: float = float("inf")
     best_val_ppl: float = float("inf")
+    data_fingerprint: str = ""
     train_loss_history: List[float] = field(default_factory=list)
     val_loss_history: List[float] = field(default_factory=list)
     lr_history: List[float] = field(default_factory=list)
@@ -297,6 +299,12 @@ def train_silk_model_advanced(
     tokenizer = ByteTokenizer()
     print(f"[Data] Corpus: {len(text):,} chars")
 
+    # Fingerprint the corpus so resuming on a different dataset resets the old
+    # (incomparable) best val loss instead of silently blocking every save.
+    corpus_fp = hashlib.sha256(
+        (f"{len(text)}:" + text[:500_000] + text[-500_000:]).encode("utf-8", "ignore")
+    ).hexdigest()[:16]
+
     # Resume payload must be loaded BEFORE the optimizer/EMA are built: otherwise
     # they stay bound to a model instance that is later replaced, and no gradients
     # ever reach the optimizer (silent no-op training / AMP scaler assertion).
@@ -375,11 +383,16 @@ def train_silk_model_advanced(
     if payload is not None:
         state = TrainState.from_dict(payload["train_state"])
         start_step = state.step
-        if reset_best:
+        if reset_best or state.data_fingerprint != corpus_fp:
             state.best_val_loss = float("inf")
             state.best_val_ppl = float("inf")
-            print("[Resume] Reset best val loss (new corpus) — first eval becomes the new best")
+            if state.data_fingerprint:
+                print("[Resume] Corpus changed — best val loss reset, first eval becomes the new best")
+            else:
+                print("[Resume] No corpus fingerprint in checkpoint — best val loss reset")
         print(f"[Resume] Resumed at step {start_step}")
+
+    state.data_fingerprint = corpus_fp
 
     # Training loop
     model.train()
