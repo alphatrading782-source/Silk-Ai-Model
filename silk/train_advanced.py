@@ -442,7 +442,7 @@ def train_silk_model_advanced(
             ema.update(model)
 
             state.step = step
-            state.train_loss_history.append(accum_loss * grad_accum_steps)
+            state.train_loss_history.append(accum_loss)
             state.lr_history.append(cur_lr)
             tokens_seen += xb.numel() * grad_accum_steps
             accum_loss = 0.0
