@@ -252,6 +252,7 @@ def train_silk_model_advanced(
     eps: float = 1e-8,
     grad_clip: float = 1.0,
     eval_every: int = 500,
+    eval_batches: int = 200,
     log_every: int = 50,
     save_every: int = 1000,
     seed: int = 42,
@@ -461,7 +462,7 @@ def train_silk_model_advanced(
 
         # Evaluation
         if step % eval_every == 0 or step == steps:
-            val_loss = _evaluate(model, val_loader, device_obj, use_amp)
+            val_loss = _evaluate(model, val_loader, device_obj, use_amp, eval_batches)
             val_ppl = math.exp(min(val_loss, 20))
             state.val_loss_history.append(val_loss)
 
@@ -490,7 +491,7 @@ def train_silk_model_advanced(
     # Final eval with EMA weights
     print("[Final] Evaluating with EMA weights...")
     original = ema.apply_shadow(model)
-    final_val_loss = _evaluate(model, val_loader, device_obj, use_amp)
+    final_val_loss = _evaluate(model, val_loader, device_obj, use_amp, eval_batches)
     final_val_ppl = math.exp(min(final_val_loss, 20))
 
     print(f"[Final] EMA val_loss={final_val_loss:.4f} | ppl={final_val_ppl:.2f}")
@@ -522,14 +523,22 @@ def _evaluate(
     val_loader: DataLoader,
     device: torch.device,
     use_amp: bool,
+    max_batches: int = 0,
 ) -> float:
-    """Evaluate model on validation set."""
+    """Evaluate model on validation set.
+
+    max_batches > 0 limits the evaluation to the first N batches. The validation
+    split is deterministic (shuffle=False), so every eval sees the same sample;
+    this keeps frequent evals cheap on slow GPUs.
+    """
     model.eval()
     total_loss = 0.0
     total_tokens = 0
 
     with torch.inference_mode():
-        for xb, yb in val_loader:
+        for i, (xb, yb) in enumerate(val_loader):
+            if max_batches and i >= max_batches:
+                break
             xb = xb.to(device, non_blocking=True)
             yb = yb.to(device, non_blocking=True)
 
@@ -703,6 +712,12 @@ if __name__ == "__main__":
     parser.add_argument("--weight-decay", type=float, default=0.1)
     parser.add_argument("--grad-clip", type=float, default=1.0)
     parser.add_argument("--eval-every", type=int, default=500)
+    parser.add_argument(
+        "--eval-batches",
+        type=int,
+        default=200,
+        help="Max validation batches per eval (0 = all; keeps frequent evals fast)",
+    )
     parser.add_argument("--log-every", type=int, default=50)
     parser.add_argument("--save-every", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=42)
@@ -747,6 +762,7 @@ if __name__ == "__main__":
         weight_decay=args.weight_decay,
         grad_clip=args.grad_clip,
         eval_every=args.eval_every,
+        eval_batches=args.eval_batches,
         log_every=args.log_every,
         save_every=args.save_every,
         seed=args.seed,
