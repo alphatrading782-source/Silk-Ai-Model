@@ -244,6 +244,7 @@ def train_silk_model_advanced(
     batch_size: int = 8,
     grad_accum_steps: int = 4,
     block_size: Optional[int] = None,
+    rope_yarn_factor: float = 0.0,
     lr: float = 3e-4,
     min_lr: float = 3e-5,
     warmup_steps: int = 200,
@@ -317,11 +318,22 @@ def train_silk_model_advanced(
     # Model config
     if payload is not None:
         cfg = SilkModelConfig(**payload["config"])
+        # Context extension: the checkpoint's block_size is whatever it was trained
+        # at, so an explicit --block-size on resume must override it (otherwise the
+        # flag is silently ignored and we keep training at the old length).
+        if block_size is not None and block_size != cfg.block_size:
+            print(f"[Resume] Context extension: block_size {cfg.block_size} -> {block_size}")
+            cfg.block_size = block_size
+        if rope_yarn_factor and rope_yarn_factor > 1.0:
+            print(f"[Resume] Enabling YaRN RoPE scaling, factor={rope_yarn_factor}")
+            cfg.rope_scaling = {"type": "yarn", "factor": float(rope_yarn_factor)}
     else:
         cfg = SilkModelConfig.from_preset(
             preset,
             **{k: v for k, v in {"block_size": block_size}.items() if v is not None}
         )
+        if rope_yarn_factor and rope_yarn_factor > 1.0:
+            cfg.rope_scaling = {"type": "yarn", "factor": float(rope_yarn_factor)}
     print(f"[Model] {cfg.n_layer}L, {cfg.n_head}H, {cfg.n_kv_head}KV, {cfg.n_embd}D, block={cfg.block_size}")
     print(f"[Model] Attn: {cfg.attn_type}, Parallel: {cfg.parallel_block}, QKNorm: {cfg.qk_norm}")
 
@@ -706,6 +718,12 @@ if __name__ == "__main__":
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--grad-accum", type=int, default=4)
     parser.add_argument("--block-size", type=int, default=None)
+    parser.add_argument(
+        "--rope-yarn-factor",
+        type=float,
+        default=0.0,
+        help="Enable YaRN RoPE scaling with this factor (>1) when extending context",
+    )
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--min-lr", type=float, default=3e-5)
     parser.add_argument("--warmup", type=int, default=200)
@@ -756,6 +774,7 @@ if __name__ == "__main__":
         batch_size=args.batch_size,
         grad_accum_steps=args.grad_accum,
         block_size=args.block_size,
+        rope_yarn_factor=args.rope_yarn_factor,
         lr=args.lr,
         min_lr=args.min_lr,
         warmup_steps=args.warmup,
