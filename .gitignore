@@ -22,3 +22,6 @@ media/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Kaggle kernel push folders (may embed tokens; keep private)
+kaggle/

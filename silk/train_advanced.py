@@ -269,6 +269,7 @@ def train_silk_model_advanced(
     compile_model: bool = False,
     hf_repo: Optional[str] = None,
     hf_token: Optional[str] = None,
+    max_hours: float = 0.0,
 ) -> Path:
     """Train SilkLM with advanced best practices."""
 
@@ -413,8 +414,18 @@ def train_silk_model_advanced(
     accum_loss = 0.0
     tokens_seen = 0
     step_start_time = time.time()
+    run_start_time = time.time()
 
     for step in range(start_step + 1, steps + 1):
+        # Wall-clock guard: notebook hosts hard-kill long sessions, so stop
+        # cleanly (save + final eval) before the host pulls the plug.
+        if max_hours > 0 and (time.time() - run_start_time) >= max_hours * 3600:
+            print(
+                f"[Stop] Wall-clock budget {max_hours:.1f}h reached at step {step - 1}; "
+                f"saving checkpoint and exiting"
+            )
+            break
+
         # Get batch
         try:
             xb, yb = next(train_iter)
@@ -499,6 +510,20 @@ def train_silk_model_advanced(
             _save_checkpoint(model, optimizer, scaler, state, cfg, periodic_path)
             _save_ema(ema, out_dir / f"silk_model_ema_step{step}.pt")
             _prune_periodic_checkpoints(out_dir, keep=2)
+            # Also refresh the canonical files so an interrupted session can
+            # resume from the latest step, and mirror them to the Hub.
+            _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path)
+            _save_ema(ema, ema_ckpt_path)
+            if backup is not None:
+                backup.queue(ckpt_path, ema_ckpt_path, state_path, config_path)
+                print(f"  >>> Checkpoint step {step} queued for Hub backup")
+
+    # Persist the exact stopping step: a wall-clock cut-off or a step count that
+    # is not a multiple of save_every would otherwise lose the tail of the run.
+    if state.step > start_step:
+        _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path)
+        _save_ema(ema, ema_ckpt_path)
+        print(f"[Save] Stored step {state.step} in {ckpt_path}")
 
     # Final eval with EMA weights
     print("[Final] Evaluating with EMA weights...")
@@ -628,7 +653,7 @@ class HFBackup:
         self,
         repo_id: str,
         token: Optional[str] = None,
-        private: bool = True,
+        private: bool = False,
     ) -> None:
         self.repo_id = repo_id
         self.api: Any = None
@@ -763,6 +788,12 @@ if __name__ == "__main__":
         default=None,
         help="Hugging Face token (defaults to the HF_TOKEN environment variable)",
     )
+    parser.add_argument(
+        "--max-hours",
+        type=float,
+        default=0.0,
+        help="Stop cleanly (save + exit) after this many wall-clock hours (0 = no limit)",
+    )
 
     args = parser.parse_args()
 
@@ -797,5 +828,6 @@ if __name__ == "__main__":
         compile_model=args.compile,
         hf_repo=args.hf_repo,
         hf_token=args.hf_token or os.environ.get("HF_TOKEN"),
+        max_hours=args.max_hours,
     )
     print(f"\n[Done] Best checkpoint: {ckpt}")
