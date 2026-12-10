@@ -35,6 +35,7 @@ from torch.utils.data import Dataset, DataLoader
 
 from silk.model_advanced import SilkLM, SilkModelConfig, MODEL_PRESETS
 from silk.tokenizer import ByteTokenizer
+from silk.tokenizer_bpe import load_tokenizer
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -71,6 +72,39 @@ class TokenDataset(Dataset):
         x = self.tokens[start : start + self.block_size]
         y = self.tokens[start + 1 : start + 1 + self.block_size]
         return x.clone(), y.clone()
+
+
+class MemmapTokenDataset(Dataset):
+    """Token dataset backed by a ``.bin`` file of uint16 token ids.
+
+    Stage 4 corpora reach ~1B tokens, which is 8 GB as int64 in RAM. Keeping the
+    file memory-mapped (and uint16 on disk) lets a 16 GB notebook host train on
+    it without loading everything up front.
+    """
+
+    def __init__(self, path: Path, block_size: int, *, stride: Optional[int] = None) -> None:
+        import numpy as np
+
+        self.path = Path(path)
+        self.block_size = block_size
+        self.stride = stride or block_size
+        self._np = np
+        self.tokens = np.memmap(self.path, dtype=np.uint16, mode="r")
+        max_start = len(self.tokens) - block_size - 1
+        if max_start <= 0:
+            raise ValueError(
+                f"Corpus too short ({len(self.tokens)} tokens) for block_size {block_size}"
+            )
+        self.num_blocks = len(range(0, max_start + 1, self.stride))
+
+    def __len__(self) -> int:
+        return self.num_blocks
+
+    def __getitem__(self, idx: int) -> Tuple[torch.Tensor, torch.Tensor]:
+        start = idx * self.stride
+        x = torch.from_numpy(self.tokens[start : start + self.block_size].astype("int64"))
+        y = torch.from_numpy(self.tokens[start + 1 : start + 1 + self.block_size].astype("int64"))
+        return x, y
 
 
 def _load_corpus(data_path: Path) -> str:
@@ -129,6 +163,35 @@ def _create_dataloaders(
         num_workers=num_workers,
         pin_memory=pin_memory,
         drop_last=False,
+    )
+    return train_loader, val_loader
+
+
+def _create_memmap_dataloaders(
+    train_path: Path,
+    val_path: Optional[Path],
+    block_size: int,
+    batch_size: int,
+    *,
+    num_workers: int = 0,
+    pin_memory: bool = False,
+    stride: Optional[int] = None,
+) -> Tuple[DataLoader, DataLoader]:
+    """Dataloaders over pre-tokenized uint16 ``.bin`` shards."""
+    train_ds = MemmapTokenDataset(train_path, block_size, stride=stride)
+    if val_path is not None and Path(val_path).is_file():
+        val_ds = MemmapTokenDataset(val_path, block_size, stride=stride)
+    else:
+        print("[Data] No val shard given — validation reuses the training shard", flush=True)
+        val_ds = train_ds
+
+    train_loader = DataLoader(
+        train_ds, batch_size=batch_size, shuffle=True,
+        num_workers=num_workers, pin_memory=pin_memory, drop_last=True,
+    )
+    val_loader = DataLoader(
+        val_ds, batch_size=batch_size, shuffle=False,
+        num_workers=num_workers, pin_memory=pin_memory, drop_last=False,
     )
     return train_loader, val_loader
 
@@ -270,6 +333,11 @@ def train_silk_model_advanced(
     hf_repo: Optional[str] = None,
     hf_token: Optional[str] = None,
     max_hours: float = 0.0,
+    tokenizer_path: Optional[str] = None,
+    tokens_path: Optional[str] = None,
+    val_tokens_path: Optional[str] = None,
+    optim: str = "adamw",
+    use_ema: bool = True,
 ) -> Path:
     """Train SilkLM with advanced best practices."""
 
@@ -298,15 +366,33 @@ def train_silk_model_advanced(
 
     # Load data
     print("[Data] Loading corpus...")
-    text = _load_corpus(data_path)
-    tokenizer = ByteTokenizer()
-    print(f"[Data] Corpus: {len(text):,} chars")
+    tokenizer = load_tokenizer(tokenizer_path)
+    if tokenizer_path:
+        print(f"[Data] Tokenizer: {type(tokenizer).__name__} vocab={len(tokenizer):,}")
 
-    # Fingerprint the corpus so resuming on a different dataset resets the old
-    # (incomparable) best val loss instead of silently blocking every save.
-    corpus_fp = hashlib.sha256(
-        (f"{len(text)}:" + text[:500_000] + text[-500_000:]).encode("utf-8", "ignore")
-    ).hexdigest()[:16]
+    if tokens_path:
+        # Stage 4 path: the corpus is already tokenized into uint16 .bin shards,
+        # so we never hold hundreds of MB of text (or int64 ids) in RAM.
+        tokens_file = Path(tokens_path)
+        if not tokens_file.is_file():
+            raise FileNotFoundError(f"Tokenized corpus not found: {tokens_file}")
+        n_tokens = tokens_file.stat().st_size // 2
+        print(f"[Data] Pre-tokenized corpus: {n_tokens:,} tokens "
+              f"({tokens_file.stat().st_size / 1e9:.2f} GB) {tokens_file}")
+        text = ""
+        corpus_fp = hashlib.sha256(
+            f"{n_tokens}:{tokens_file.stat().st_size}:{tokens_file.name}".encode()
+        ).hexdigest()[:16]
+        if not tokenizer_path:
+            raise SystemExit("--tokens requires --tokenizer (the vocab must match the shards)")
+    else:
+        text = _load_corpus(data_path)
+        print(f"[Data] Corpus: {len(text):,} chars")
+        # Fingerprint the corpus so resuming on a different dataset resets the old
+        # (incomparable) best val loss instead of silently blocking every save.
+        corpus_fp = hashlib.sha256(
+            (f"{len(text)}:" + text[:500_000] + text[-500_000:]).encode("utf-8", "ignore")
+        ).hexdigest()[:16]
 
     # Resume payload must be loaded BEFORE the optimizer/EMA are built: otherwise
     # they stay bound to a model instance that is later replaced, and no gradients
@@ -333,6 +419,9 @@ def train_silk_model_advanced(
             preset,
             **{k: v for k, v in {"block_size": block_size}.items() if v is not None}
         )
+        if tokenizer_path:
+            cfg.vocab_size = len(tokenizer)
+            print(f"[Model] Vocab from tokenizer: {cfg.vocab_size:,}")
         if rope_yarn_factor and rope_yarn_factor > 1.0:
             cfg.rope_scaling = {"type": "yarn", "factor": float(rope_yarn_factor)}
     print(f"[Model] {cfg.n_layer}L, {cfg.n_head}H, {cfg.n_kv_head}KV, {cfg.n_embd}D, block={cfg.block_size}")
@@ -342,6 +431,11 @@ def train_silk_model_advanced(
     model = SilkLM(cfg).to(device_obj)
     if payload is not None:
         model.load_state_dict(payload["state_dict"])
+    if tokenizer_path and cfg.vocab_size != len(tokenizer):
+        raise SystemExit(
+            f"Tokenizer vocab ({len(tokenizer)}) does not match model vocab ({cfg.vocab_size}). "
+            "Start a fresh run or pass the tokenizer the checkpoint was trained with."
+        )
     print(f"[Model] Parameters: {model.param_count:,}")
 
     if compile_model and hasattr(torch, "compile") and device == "cuda":
@@ -360,23 +454,43 @@ def train_silk_model_advanced(
         else:
             decay_params.append(param)
 
-    optimizer = torch.optim.AdamW(
-        [
-            {"params": decay_params, "weight_decay": weight_decay},
-            {"params": no_decay_params, "weight_decay": 0.0},
-        ],
-        lr=lr,
-        betas=betas,
-        eps=eps,
-        fused=(device == "cuda"),
-    )
+    if optim == "adamw8bit":
+        try:
+            import bitsandbytes as bnb
+        except ImportError as exc:  # pragma: no cover - host dependent
+            raise SystemExit("--optim adamw8bit needs bitsandbytes (pip install bitsandbytes)") from exc
+        optimizer = bnb.optim.AdamW8bit(
+            [
+                {"params": decay_params, "weight_decay": weight_decay},
+                {"params": no_decay_params, "weight_decay": 0.0},
+            ],
+            lr=lr,
+            betas=betas,
+            eps=eps,
+        )
+    else:
+        optimizer = torch.optim.AdamW(
+            [
+                {"params": decay_params, "weight_decay": weight_decay},
+                {"params": no_decay_params, "weight_decay": 0.0},
+            ],
+            lr=lr,
+            betas=betas,
+            eps=eps,
+            fused=(device == "cuda"),
+        )
     if payload is not None:
         optimizer.load_state_dict(payload["optimizer"])
 
-    # EMA
-    ema = EMA(model, decay=ema_decay, device=device)
-    if payload is not None and ema_ckpt_path.is_file():
-        ema.shadow = torch.load(ema_ckpt_path, map_location=device_obj)
+    # EMA (exponential moving average of the weights). A 1B model needs ~8 GB of
+    # extra fp32 shadow weights, so it is optional there.
+    ema: Optional[EMA] = None
+    if use_ema and ema_decay > 0:
+        ema = EMA(model, decay=ema_decay, device=device)
+        if payload is not None and ema_ckpt_path.is_file():
+            ema.shadow = torch.load(ema_ckpt_path, map_location=device_obj)
+    else:
+        print("[EMA] Disabled")
 
     # AMP scaler
     scaler = GradScaler(enabled=(use_amp and device == "cuda"))
@@ -384,10 +498,17 @@ def train_silk_model_advanced(
         scaler.load_state_dict(payload["scaler"])
 
     # Data loaders
-    train_loader, val_loader = _create_dataloaders(
-        text, tokenizer, cfg.block_size, batch_size,
-        stride=stride, num_workers=num_workers, pin_memory=(device == "cuda"),
-    )
+    if tokens_path:
+        train_loader, val_loader = _create_memmap_dataloaders(
+            Path(tokens_path), Path(val_tokens_path) if val_tokens_path else None,
+            cfg.block_size, batch_size,
+            stride=stride, num_workers=num_workers, pin_memory=(device == "cuda"),
+        )
+    else:
+        train_loader, val_loader = _create_dataloaders(
+            text, tokenizer, cfg.block_size, batch_size,
+            stride=stride, num_workers=num_workers, pin_memory=(device == "cuda"),
+        )
     print(f"[Data] Train batches: {len(train_loader)}, Val batches: {len(val_loader)}")
 
     # Training state
@@ -463,7 +584,8 @@ def train_silk_model_advanced(
             optimizer.zero_grad(set_to_none=True)
 
             # EMA update
-            ema.update(model)
+            if ema is not None:
+                ema.update(model)
 
             state.step = step
             state.train_loss_history.append(accum_loss)
@@ -526,12 +648,13 @@ def train_silk_model_advanced(
         print(f"[Save] Stored step {state.step} in {ckpt_path}")
 
     # Final eval with EMA weights
-    print("[Final] Evaluating with EMA weights...")
-    original = ema.apply_shadow(model)
+    if ema is not None:
+        print("[Final] Evaluating with EMA weights...")
+        original = ema.apply_shadow(model)
     final_val_loss = _evaluate(model, val_loader, device_obj, use_amp, eval_batches)
     final_val_ppl = math.exp(min(final_val_loss, 20))
 
-    print(f"[Final] EMA val_loss={final_val_loss:.4f} | ppl={final_val_ppl:.2f}")
+    print(f"[Final] val_loss={final_val_loss:.4f} | ppl={final_val_ppl:.2f}")
 
     # Save final EMA as primary if better (keep the EMA weights in the saved file)
     if final_val_loss < state.best_val_loss:
@@ -541,7 +664,8 @@ def train_silk_model_advanced(
         _save_ema(ema, ema_ckpt_path)
         print(f"[Final] EMA model is best, saved as primary checkpoint")
 
-    ema.restore(model, original)
+    if ema is not None:
+        ema.restore(model, original)
 
     # Save config
     config_path.write_text(json.dumps(cfg.to_dict(), indent=2), encoding="utf-8")
@@ -616,7 +740,9 @@ def _save_checkpoint(
         pass
 
 
-def _save_ema(ema: EMA, path: Path) -> None:
+def _save_ema(ema: Optional[EMA], path: Path) -> None:
+    if ema is None:
+        return
     torch.save(ema.shadow, path)
 
 
@@ -736,9 +862,12 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser(description="Advanced SilkLM Training")
-    parser.add_argument("data", help="Path to training data file or directory")
+    parser.add_argument("data", nargs="?", default=".", help="Path to training data file or directory (unused with --tokens)")
     parser.add_argument("--out-dir", default="silk_data", help="Output directory")
     parser.add_argument("--preset", default="small", choices=list(MODEL_PRESETS.keys()))
+    parser.add_argument("--tokenizer", default=None, help="Path to tokenizer.json (BPE). Default: byte tokenizer")
+    parser.add_argument("--tokens", default=None, help="Path to a pre-tokenized uint16 .bin shard (skips text loading)")
+    parser.add_argument("--val-tokens", default=None, help="Optional pre-tokenized validation shard")
     parser.add_argument("--steps", type=int, default=5000)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--grad-accum", type=int, default=4)
@@ -768,6 +897,9 @@ if __name__ == "__main__":
     parser.add_argument("--num-workers", type=int, default=0)
     parser.add_argument("--stride", type=int, default=None)
     parser.add_argument("--ema-decay", type=float, default=0.9999)
+    parser.add_argument("--no-ema", action="store_true", help="Disable EMA (saves ~2x model memory for 1B runs)")
+    parser.add_argument("--optim", choices=["adamw", "adamw8bit"], default="adamw",
+                        help="adamw8bit keeps optimizer state small (needed for 1B on 16GB)")
     parser.add_argument("--no-amp", action="store_true")
     parser.add_argument("--lr-schedule", choices=["cosine", "wsd"], default="cosine")
     parser.add_argument("--stable-steps", type=int, default=0)
@@ -829,5 +961,10 @@ if __name__ == "__main__":
         hf_repo=args.hf_repo,
         hf_token=args.hf_token or os.environ.get("HF_TOKEN"),
         max_hours=args.max_hours,
+        tokenizer_path=args.tokenizer,
+        tokens_path=args.tokens,
+        val_tokens_path=args.val_tokens,
+        optim=args.optim,
+        use_ema=not args.no_ema,
     )
     print(f"\n[Done] Best checkpoint: {ckpt}")

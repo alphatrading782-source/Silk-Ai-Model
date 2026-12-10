@@ -58,6 +58,17 @@ MODEL_PRESETS: dict[str, dict[str, Any]] = {
         "block_size": 2048, "n_layer": 24, "n_head": 16, "n_kv_head": 4, "n_embd": 1024,
         "hidden_mult": 8/3, "attn_type": "flash2", "window_size": 2048,
     },
+    # ~300M params with a 16k BPE vocab (Stage 4) — T4 / 16GB GPU
+    "silk-300m": {
+        "block_size": 1024, "n_layer": 20, "n_head": 18, "n_kv_head": 6, "n_embd": 1152,
+        "hidden_mult": 8/3, "attn_type": "sdpa", "window_size": 1024,
+    },
+    # ~1B params with a 16k BPE vocab — needs 8-bit Adam + gradient checkpointing
+    "silk-1b": {
+        "block_size": 1024, "n_layer": 22, "n_head": 32, "n_kv_head": 8, "n_embd": 2048,
+        "hidden_mult": 8/3, "attn_type": "sdpa", "window_size": 1024,
+        "gradient_checkpointing": True,
+    },
     # MoE variant — ~13M active, ~52M total (CPU feasible)
     "small-moe": {
         "block_size": 256, "n_layer": 6, "n_head": 6, "n_kv_head": 2, "n_embd": 384,
@@ -547,6 +558,7 @@ class SilkLM(nn.Module):
         top_k: int = 40,
         top_p: float = 0.95,
         repetition_penalty: float = 1.0,
+        eos_id: Optional[int] = None,
     ) -> torch.Tensor:
         """Autoregressive generation with top-k, top-p, and repetition penalty."""
         self.eval()
@@ -580,7 +592,7 @@ class SilkLM(nn.Module):
             next_tok = torch.multinomial(probs, num_samples=1)
             idx = torch.cat((idx, next_tok), dim=1)
 
-            if int(next_tok.item()) == ByteTokenizer.EOS_ID:
+            if int(next_tok.item()) == (eos_id if eos_id is not None else ByteTokenizer.EOS_ID):
                 break
         return idx
 
