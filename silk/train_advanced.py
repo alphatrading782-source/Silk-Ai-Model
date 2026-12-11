@@ -480,7 +480,10 @@ def train_silk_model_advanced(
             fused=(device == "cuda"),
         )
     if payload is not None:
-        optimizer.load_state_dict(payload["optimizer"])
+        if "optimizer" in payload:
+            optimizer.load_state_dict(payload["optimizer"])
+        else:
+            print("[Resume] No optimizer state in checkpoint — Adam restarts fresh")
 
     # EMA (exponential moving average of the weights). A 1B model needs ~8 GB of
     # extra fp32 shadow weights, so it is optional there.
@@ -494,7 +497,7 @@ def train_silk_model_advanced(
 
     # AMP scaler
     scaler = GradScaler(enabled=(use_amp and device == "cuda"))
-    if payload is not None:
+    if payload is not None and "scaler" in payload:
         scaler.load_state_dict(payload["scaler"])
 
     # Data loaders
@@ -620,7 +623,7 @@ def train_silk_model_advanced(
             if val_loss < state.best_val_loss:
                 state.best_val_loss = val_loss
                 state.best_val_ppl = val_ppl
-                _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path)
+                _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path, weights_only=True)
                 _save_ema(ema, ema_ckpt_path)
                 if backup is not None:
                     backup.queue(ckpt_path, ema_ckpt_path, state_path)
@@ -629,12 +632,12 @@ def train_silk_model_advanced(
         # Periodic save
         if step % save_every == 0:
             periodic_path = out_dir / f"silk_model_step{step}.pt"
-            _save_checkpoint(model, optimizer, scaler, state, cfg, periodic_path)
+            _save_checkpoint(model, optimizer, scaler, state, cfg, periodic_path, weights_only=True)
             _save_ema(ema, out_dir / f"silk_model_ema_step{step}.pt")
-            _prune_periodic_checkpoints(out_dir, keep=2)
+            _prune_periodic_checkpoints(out_dir, keep=1)
             # Also refresh the canonical files so an interrupted session can
             # resume from the latest step, and mirror them to the Hub.
-            _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path)
+            _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path, weights_only=True)
             _save_ema(ema, ema_ckpt_path)
             if backup is not None:
                 backup.queue(ckpt_path, ema_ckpt_path, state_path, config_path)
@@ -643,7 +646,7 @@ def train_silk_model_advanced(
     # Persist the exact stopping step: a wall-clock cut-off or a step count that
     # is not a multiple of save_every would otherwise lose the tail of the run.
     if state.step > start_step:
-        _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path)
+        _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path, weights_only=True)
         _save_ema(ema, ema_ckpt_path)
         print(f"[Save] Stored step {state.step} in {ckpt_path}")
 
@@ -660,7 +663,7 @@ def train_silk_model_advanced(
     if final_val_loss < state.best_val_loss:
         state.best_val_loss = final_val_loss
         state.best_val_ppl = final_val_ppl
-        _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path)
+        _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path, weights_only=True)
         _save_ema(ema, ema_ckpt_path)
         print(f"[Final] EMA model is best, saved as primary checkpoint")
 
@@ -721,14 +724,27 @@ def _save_checkpoint(
     state: TrainState,
     cfg: SilkModelConfig,
     path: Path,
+    *,
+    weights_only: bool = False,
 ) -> None:
-    payload = {
-        "config": cfg.to_dict(),
-        "state_dict": model.state_dict(),
-        "optimizer": optimizer.state_dict(),
-        "scaler": scaler.state_dict(),
-        "train_state": state.to_dict(),
-    }
+    if weights_only:
+        # Compact checkpoint: fp16 weights + state only. A 1B full checkpoint
+        # with fp32 optimizer states is >6 GB, and two copies overflow Kaggle's
+        # /kaggle/working disk. Adam restarts from scratch on resume (a small,
+        # brief loss bump) but the trained knowledge is preserved.
+        payload = {
+            "config": cfg.to_dict(),
+            "state_dict": {k: v.detach().to("cpu", torch.float16) for k, v in model.state_dict().items()},
+            "train_state": state.to_dict(),
+        }
+    else:
+        payload = {
+            "config": cfg.to_dict(),
+            "state_dict": model.state_dict(),
+            "optimizer": optimizer.state_dict(),
+            "scaler": scaler.state_dict(),
+            "train_state": state.to_dict(),
+        }
     torch.save(payload, path)
     # Keep a JSON copy of training state next to the checkpoint so --resume
     # works across sessions even if the run is interrupted.
