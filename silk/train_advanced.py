@@ -338,6 +338,7 @@ def train_silk_model_advanced(
     val_tokens_path: Optional[str] = None,
     optim: str = "adamw",
     use_ema: bool = True,
+    grad_checkpoint: bool = False,
 ) -> Path:
     """Train SilkLM with advanced best practices."""
 
@@ -424,7 +425,10 @@ def train_silk_model_advanced(
             print(f"[Model] Vocab from tokenizer: {cfg.vocab_size:,}")
         if rope_yarn_factor and rope_yarn_factor > 1.0:
             cfg.rope_scaling = {"type": "yarn", "factor": float(rope_yarn_factor)}
+    if grad_checkpoint:
+        cfg.gradient_checkpointing = True
     print(f"[Model] {cfg.n_layer}L, {cfg.n_head}H, {cfg.n_kv_head}KV, {cfg.n_embd}D, block={cfg.block_size}")
+    print(f"[Model] Gradient checkpointing: {cfg.gradient_checkpointing}")
     print(f"[Model] Attn: {cfg.attn_type}, Parallel: {cfg.parallel_block}, QKNorm: {cfg.qk_norm}")
 
     # Create model
@@ -916,6 +920,8 @@ if __name__ == "__main__":
     parser.add_argument("--no-ema", action="store_true", help="Disable EMA (saves ~2x model memory for 1B runs)")
     parser.add_argument("--optim", choices=["adamw", "adamw8bit"], default="adamw",
                         help="adamw8bit keeps optimizer state small (needed for 1B on 16GB)")
+    parser.add_argument("--grad-checkpoint", action="store_true",
+                        help="Recompute activations in backward pass (big memory saving, ~30%% slower)")
     parser.add_argument("--no-amp", action="store_true")
     parser.add_argument("--lr-schedule", choices=["cosine", "wsd"], default="cosine")
     parser.add_argument("--stable-steps", type=int, default=0)
@@ -982,5 +988,6 @@ if __name__ == "__main__":
         val_tokens_path=args.val_tokens,
         optim=args.optim,
         use_ema=not args.no_ema,
+        grad_checkpoint=args.grad_checkpoint,
     )
     print(f"\n[Done] Best checkpoint: {ckpt}")
