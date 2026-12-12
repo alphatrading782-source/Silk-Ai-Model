@@ -67,6 +67,28 @@ What it would take to close the gap (T4 hours at ~6.5k tok/s, 60 h/week pool):
 That table is the reason the plan invests in the harness, narrow domains, and
 templates instead of pretending raw scale is reachable.
 
+### 1.2 The frontier gap in one equation
+
+Training compute ≈ `6 × parameters × tokens` FLOPs. A T4 delivers ~2.5×10¹³
+effective FLOP/s in bf16 with our stack, i.e. **~5.4×10¹⁸ FLOPs per week** at the
+60 h/week free quota.
+
+| Run | FLOPs | Weeks of the whole free pool | Calendar |
+|---|---|---|---|
+| SILK 585M, 5B tokens (the plan) | 1.8×10¹⁹ | 3.2 | ~3 weeks |
+| 7B, 2T tokens (a modern small model) | 8.4×10²² | 15,500 | ~300 years |
+| Frontier-class, ~10²⁶ FLOPs | 1×10²⁶ | 18,500,000 | ~356,000 years |
+
+Even renting 8×H100 (~$25/h) for that frontier-class run is ~360 GPU-days —
+roughly **$200k of compute for one training run**, before data, RL, evaluations,
+and the dozens of failed experiments labs actually pay for. Frontier labs spend
+$100M–$1B+ per generation. There is no schedule, trick, or prompt that closes
+that on free Kaggle.
+
+So the constraint to choose is explicit: **free** or **frontier** — not both.
+The plan maximises the free side honestly and lists the paid options in §7.
+
+
 
 Free-tier token math (585M, ~6.5k tok/s on a T4):
 
