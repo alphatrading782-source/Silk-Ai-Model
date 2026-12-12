@@ -1,0 +1,81 @@
+# SILK — next 30 days (Dec 12 → Jan 12)
+
+Locked plan. Priorities are ordered: if something slips, cut from the bottom.
+
+1. **585M base + data** (the model)
+2. **Agent harness** (the usefulness)
+3. **Studio web3d/asset demo** (the wow)
+4. **3D game + extra kits** (stretch)
+
+---
+
+## Week 1 · Dec 12–18
+
+| Work | Owner | Done when |
+|---|---|---|
+| Finish 3B-token Stage-5 corpus | Kaggle CPU | 13 parts + meta on HF |
+| Launch Stage-5 302M pretraining (62 GPU-h) | Kaggle T4 | loss curve moving, saves mirrored |
+| Diagnose + fix chat SFT (mix pretrain data, LR 1e-5, 1 epoch) | local + GPU | coherent short replies |
+| Agent core: protocol, sandbox, tools, loop, CLI | local CPU | scripted demo fixes a test |
+| Repo index + unified-diff patch + error retries | local CPU | index/patch/retry tests pass |
+
+## Week 2 · Dec 19–25
+
+| Work | Done when |
+|---|---|
+| Stage-5 finishes, val + bpb reported | base checkpoint on HF |
+| Agent SFT v1 on 302M (~5 GPU-h) | tool-call validity > 90% on 100 turns |
+| Skills, kits, approvals, undo | `silk-agent undo` restores a file |
+| 40-task agent bench + 30-case red team | report, 0 leaked/escaped |
+| Studio `web3d-basic` + `asset-blender` | one command → PNG + preview URL |
+
+## Week 3 · Dec 26–Jan 1
+
+| Work | Done when |
+|---|---|
+| Upscale 302M → 585M (real checkpoint) | 585.2M params, loads |
+| Stage-6 1.5B continued tokens (~64 GPU-h) | val below 302M |
+| Godot headless + three.js game template | a level test passes headless |
+| 3D episode generator | 10k traces with real outputs |
+
+## Week 4 · Jan 2–8
+
+| Work | Done when |
+|---|---|
+| Code anneal 0.4B (FIM + commits) | FIM probe improves |
+| Agent + Studio SFT on 585M (~6 GPU-h) | 45–60% agent bench |
+| Expert iteration round 1 (~10 GPU-h) | +5 points or stopped by gate |
+| Chat SFT v2 on 585M | coherent short chat |
+
+## Week 5 · Jan 9–12
+
+| Work | Done when |
+|---|---|
+| Release checkpoints | `silk-585m`, `silk-585m-chat` |
+| Demos recorded | agent fix + 3D page + GLB |
+| Report | HumanEval/GSM8K subsets, benches, red team |
+
+---
+
+## Budget
+
+| Job | GPU hours |
+|---|---|
+| Stage-5 | 62 |
+| Stage-6 | 64 |
+| Anneal | 17 |
+| SFT + expert iteration | ~16 |
+| **Total** | **~159 / 260 available** |
+
+## Definition of done (Jan 12)
+
+- 585M base + chat checkpoints on HF, all eval numbers published.
+- `silk-agent` fixes a real failing test in a small repo, with evidence.
+- `silk-studio` builds a running three.js page and a Blender GLB, with screenshots.
+- No cloud calls, no paid resources, nothing outside `D:\Silk` + HF/Kaggle.
+
+## Explicit non-goals this month
+
+- Matching frontier chat/reasoning (physically impossible on 16 GB T4).
+- Photoreal 3D, Unity/Unreal, full-app generation.
+- Deleting or rewriting existing user files; every write is confirmable/undoable.
