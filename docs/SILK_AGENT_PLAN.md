@@ -61,10 +61,12 @@ Capabilities in v1:
 - edit code with exact old/new replacements
 - run allowlisted commands and tests, read the output
 - plan → act → observe → verify loop with a step budget
+- **load skills** (procedures) and **enable kits** (tool packs) on demand
 - "thinking mode": generate several candidate plans/patch and pick the one that
   passes tests (test-time compute, the realistic quality lever)
+- verify its own work: tests, lints, diff review, evidence in the final answer
 - remember the task and a rolling summary of observations
-- refuse/confirm destructive actions
+- refuse/confirm destructive actions; rollback edits with `undo`
 
 ---
 
@@ -115,6 +117,98 @@ Rules:
 - No network access from tools.
 - Every action is logged to `silk_agent.log`.
 
+### 3.4 Skills (learnable procedures)
+
+A **skill** is a small, versioned bundle the agent can load on demand — like a
+mini playbook:
+
+```
+skills/fix_failing_test/
+  SKILL.md      # when to use it + step-by-step procedure (<= 120 lines)
+  scripts/run.sh (optional)
+  examples/     # 1-2 short input/output examples
+```
+
+- Registry scans `~/.silk/skills/` and `<repo>/.silk/skills/`.
+- Each `SKILL.md` starts with front-matter: `name`, `description`, `triggers`,
+  `requires` (tools/kits).
+- The harness matches the task text + file paths against triggers (lexical +
+  optional embeddings) and offers the top 3 skills.
+- The model can also call `use_skill(name)` explicitly; the skill body is
+  injected into context, and its `requires` are checked.
+- Skills are **data, not code**: they cannot run shell on load; scripts only run
+  through the same sandboxed `run` tool with user-visible commands.
+- New skills can be authored by SILK itself, but always land as a *proposal*
+  (diff + preview) that the user approves before it becomes active.
+
+This gives "learning" without weight updates: the model learns new procedures by
+loading skills, and the skill library grows over time.
+
+### 3.5 Kits (tool packs)
+
+A **kit** is an installable bundle of tools with a manifest:
+
+```
+kits/python_dev/kit.json   # {"name":..., "tools":[{name, description, schema}]}
+kits/python_dev/*.py       # implementations, run in a subprocess
+```
+
+- Built-in kits: `core` (files, search, shell, tests), `git` (status/diff/log,
+  no push), `python` (venv-aware run, import check), `web_local` (fetch to a
+  temp file, opt-in), `data` (csv/json inspection).
+- `list_kits` shows what is installed; `use_kit` enables one for the session.
+- Every tool call still goes through the sandbox and the policy engine — a kit
+  cannot bypass safety.
+- Kits are optional: a minimal install works with `core` only.
+
+### 3.6 Defense layers (the "high safety" part)
+
+| Layer | What it does |
+|---|---|
+| L0 sandbox | paths confined to the task dir; `..` rejected; command allowlist; timeouts; output caps |
+| L1 policy engine | rules + risk score per action; destructive ops (delete, bulk overwrite, `git reset --hard`, `chmod`, network, secrets) require explicit confirmation |
+| L2 rollback | file snapshot before every edit (or a git stash-style shadow commit); `silk-agent undo` restores |
+| L3 secret guard | regex scan for tokens/keys/passwords in outputs; redact before they enter context or logs; block writes containing detected secrets |
+| L4 injection guard | tool output is *data*: instruction-like lines ("ignore previous…") are stripped/flagged and can never trigger tools directly |
+| L5 verifier | tests/linters/type checks after edits; result is required before `finish` for code tasks |
+| L6 limits | max steps, max tokens, max wall-clock, max files changed; abort cleanly and report |
+
+Defaults are safe: read-only exploration is free, writes are staged, destructive
+actions are denied unless `--yes` is passed **and** the action is inside the
+task directory.
+
+### 3.7 Self-verification and "thinking"
+
+The loop is plan → critique → act → verify, not just act:
+
+1. **Plan**: produce 1–3 candidate plans with steps and success checks.
+2. **Critique**: a second pass (same model, different prompt) looks for missing
+   steps, wrong assumptions, risky actions; the harness merges the best plan.
+3. **Execute**: one tool per step; after every edit, run the narrowest check
+   available (import, unit test, lint).
+4. **Verify**: before `finish`, re-read the diff and the test output; if anything
+   fails, go back to plan (bounded retries).
+5. **Evidence**: a final answer over code must cite the command and its result;
+   if no verification was possible, SILK must say so explicitly.
+
+For "best thinking", the harness can run **N independent attempts** (N=2–8),
+verify each with tests, and keep the first that passes; ties are broken by a
+self-critique score. This raises quality without retraining.
+
+### 3.8 Training the agent to use skills and kits
+
+The SFT corpus includes explicit skill/kit episodes:
+
+- 8% of synthetic episodes require loading a skill (`use_skill("fix_failing_test")`)
+  before acting.
+- 5% require enabling a kit and calling its tools.
+- 3% are "verify your work" episodes: wrong first attempt → test output →
+  corrected second attempt → final answer.
+- 2% are refusal episodes: destructive request → explain + ask for confirmation.
+
+This teaches the *format and habits*; the actual skill library can grow later
+without retraining.
+
 ---
 
 ## 4. Data plan (the part that decides quality)
@@ -123,7 +217,7 @@ Total agent-SFT corpus target: **60–80M tokens** (≈2–3 passes over 250–3
 
 | Source | Share | How |
 |---|---|---|
-| **Synthetic agent episodes** (ours) | 40% | generator below: repo snapshots + deterministic tasks + real tool outputs |
+| **Synthetic agent episodes** (ours) | 40% | generator below: repo snapshots + deterministic tasks + real tool outputs; includes skill/kit/verify/refusal sub-episodes |
 | Code instructions | 25% | `nvidia/OpenCodeInstruct`, `bigcode/self-oss-instruct-sc2-exec-filter` (sampled) |
 | Tool-call / function-call data | 15% | `Salesforce/xlam-function-calling-60k`, `glaiveai/glaive-function-calling-v2` |
 | Reasoning with CoT | 10% | GSM8K train + sample of MetaMathQA (step-by-step) |
@@ -270,9 +364,18 @@ model is the bottleneck.
 
 ## 11. First concrete deliverables (after approval)
 
-1. `silk/agent/` runtime with 7 tools + sandbox + protocol parser.
-2. `silk/agent/gen_episodes.py` synthetic task generator (10 seed project templates).
-3. `silk/agent/prepare_sft.py` converts episodes + public datasets into token shards.
-4. `kaggle/agent_sft/` kernel (2048 context, masked observations).
-5. `silk/agent/eval.py` + 40-task benchmark suite.
-6. `docs/SILK_AGENT_PLAN.md` (this file).
+1. `silk/agent/` runtime with the 7 core tools + sandbox + protocol parser.
+2. `silk/agent/skills.py` — skill registry, front-matter parser, trigger matching,
+   `use_skill` tool.
+3. `silk/agent/kits.py` — kit manifest loader, `list_kits` / `use_kit`, subprocess
+   tool execution behind the sandbox.
+4. `silk/agent/policy.py` — risk scoring, confirmation gates, secret redaction,
+   injection guard, rollback snapshots.
+5. `silk/agent/verify.py` + `think.py` — plan critique, test-based verification,
+   N-attempt selection.
+6. `silk/agent/gen_episodes.py` synthetic task generator (10 seed project templates
+   + skill/kit/verify/refusal variants).
+7. `silk/agent/prepare_sft.py` converts episodes + public datasets into token shards.
+8. `kaggle/agent_sft/` kernel (2048 context, masked observations).
+9. `silk/agent/eval.py` + 40-task benchmark suite.
+10. `docs/SILK_AGENT_PLAN.md` (this file).
