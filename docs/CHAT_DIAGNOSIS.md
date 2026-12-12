@@ -39,8 +39,12 @@ Convert the best SFT loss to bits per byte at the corpus ratio
 
 ## The fix (in order)
 
-1. **Stage 5 is the real fix** — 3.0B fresh tokens on the same 302M model,
-   target train/val bpb ≈ 1.1. Chat is retrained only after that.
+1. **Stage 5 is the real fix** — 3.0B fresh tokens on the same 302M model.
+   Realistic outcome: pretrain val **4.2–4.4** (bpb **≈1.5**), SFT val
+   **≈3.6–3.8** (bpb **≈1.2–1.3**). That is enough for short templated replies
+   and snippets, not for open-ended chat. Reaching ~1.1 bpb needs the 585M
+   model plus far more tokens; the 302M model has seen ~11 tokens/parameter
+   after Stage 5, versus 300+ for a modern small model.
 2. **SFT v2 recipe** (run on the Stage-5 base, not on the Stage-4 base):
    - 1 epoch, not 2.5 (repetition overfits the small corpus);
    - lr `1e-5` → `1e-6`, warmup 100;
