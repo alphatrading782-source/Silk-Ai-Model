@@ -17,6 +17,11 @@ media/
 *.db
 *.sqlite3
 
+# Agent/canvas runtime artifacts (logs, caches, screenshots, generated art)
+.silk/
+art/
+characters/
+
 # IDE / OS
 .vscode/
 .idea/

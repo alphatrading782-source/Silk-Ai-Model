@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SILK · Web3D scene</title>
+    <meta name="description" content="A three.js starter scene generated and verified locally by SILK." />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "./vendor/three.module.js",
+          "three/addons/": "./vendor/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="app" aria-label="Interactive 3D scene"></div>
+    <header class="hud">
+      <p class="brand">SILK<span>studio</span></p>
+      <h1>Objects in orbit</h1>
+      <p class="hint">Drag to orbit · scroll to zoom</p>
+    </header>
+    <noscript>This scene needs JavaScript.</noscript>
+    <script type="module" src="./runtime.js"></script>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
