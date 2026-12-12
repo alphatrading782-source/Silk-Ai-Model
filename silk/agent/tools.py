@@ -34,6 +34,24 @@ class ToolSpec:
     args: List[str]
 
 
+def default_specs() -> List[ToolSpec]:
+    """The full tool catalogue. Single source of truth for the prompt and SFT."""
+    return [
+        ToolSpec("repo_map", "list files and symbols in the repository", []),
+        ToolSpec("read_file", "read a file with line numbers", ["path", "start?", "end?"]),
+        ToolSpec("search", "regex search across text files", ["pattern", "include?"]),
+        ToolSpec("find_symbol", "find a function/class definition", ["name"]),
+        ToolSpec("outline", "show one file's symbols and imports", ["path"]),
+        ToolSpec("apply_patch", "apply a unified diff to a file", ["path", "patch"]),
+        ToolSpec("edit_file", "replace one unique exact snippet", ["path", "old", "new"]),
+        ToolSpec("write_file", "write a complete file (new files preferred)", ["path", "content"]),
+        ToolSpec("run", "run an allowlisted command", ["command"]),
+        ToolSpec("run_tests", "run the test suite", ["path?"]),
+        ToolSpec("list_dir", "list a directory", ["path?"]),
+        ToolSpec("finish", "end the task with a summary", ["summary"]),
+    ]
+
+
 def _truncate(text: str, limit: int = MAX_OBS) -> str:
     text = text.rstrip()
     if len(text) <= limit:
@@ -60,20 +78,7 @@ class Toolbox:
 
     # ── metadata ─────────────────────────────────────────────────────
     def specs(self) -> List[ToolSpec]:
-        return [
-            ToolSpec("repo_map", "list files and symbols in the repository", []),
-            ToolSpec("read_file", "read a file with line numbers", ["path", "start?", "end?"]),
-            ToolSpec("search", "regex search across text files", ["pattern", "include?"]),
-            ToolSpec("find_symbol", "find a function/class definition", ["name"]),
-            ToolSpec("outline", "show one file's symbols and imports", ["path"]),
-            ToolSpec("apply_patch", "apply a unified diff to a file", ["path", "patch"]),
-            ToolSpec("edit_file", "replace one unique exact snippet", ["path", "old", "new"]),
-            ToolSpec("write_file", "write a complete file (new files preferred)", ["path", "content"]),
-            ToolSpec("run", "run an allowlisted command", ["command"]),
-            ToolSpec("run_tests", "run the test suite", ["path?"]),
-            ToolSpec("list_dir", "list a directory", ["path?"]),
-            ToolSpec("finish", "end the task with a summary", ["summary"]),
-        ]
+        return default_specs()
 
     def catalog(self) -> Dict[str, ToolSpec]:
         return {spec.name: spec for spec in self.specs()}
