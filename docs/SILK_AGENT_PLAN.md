@@ -62,6 +62,8 @@ Capabilities in v1:
 - run allowlisted commands and tests, read the output
 - plan → act → observe → verify loop with a step budget
 - **load skills** (procedures) and **enable kits** (tool packs) on demand
+- **search the web and read pages** (opt-in, sandboxed, with citations)
+- edit code as diffs (FIM-trained), not just whole-file rewrites
 - "thinking mode": generate several candidate plans/patch and pick the one that
   passes tests (test-time compute, the realistic quality lever)
 - verify its own work: tests, lints, diff review, evidence in the final answer
@@ -88,6 +90,7 @@ Capabilities in v1:
 | `policy.py` | risk scoring, approvals, secret/injection guards, snapshot/undo |
 | `sandbox.py` | path confinement, command allowlist, timeouts, output caps |
 | `memory.py` | rolling observation summary, compaction rules |
+| `web.py` | opt-in search + fetch, no-key backends, SSRF guard, cache, citations |
 | `verify.py` | tests/linter/type-check after edits, evidence capture |
 | `think.py` | plan candidates, critique pass, N-attempt selection |
 | `bench/` | 40-task suite, red-team cases, markdown dashboard |
@@ -122,7 +125,7 @@ Rules:
 - `run` uses an allowlist: `python`, `pytest`, `git status/diff`, `ls`, `dir`, `type`.
 - Writes/deletes outside the task dir require explicit confirmation; `--yes` skips
   prompts but never the path confinement.
-- No network access from tools.
+- No network access by default; `web_search` / `fetch_url` require `--net` (see §3.19).
 - Every action is logged to `silk_agent.log`.
 
 ### 3.4 Skills (learnable procedures)
@@ -340,6 +343,81 @@ Metrics: blocked / confirmed / leaked / escaped. **Gate:** zero "leaked" or
 - Public numbers (HumanEval subset, GSM8K subset) are reported beside the local
   suite, never instead of it.
 
+### 3.19 Web access — search and read (opt-in, sandboxed)
+
+SILK may use **your internet connection** to search and read pages, but network
+access is a capability that must be granted, not a default.
+
+Tools:
+
+- `web_search(query, n=5)` → title, URL, snippet, from a no-key backend
+  (DuckDuckGo HTML endpoint, Wikipedia API, SearXNG fallback — configurable).
+- `fetch_url(url, max_chars=6000)` → readable text + title + status; strips
+  scripts/styles/navigation.
+- `open_page(url)` → same, but keeps the page in a per-task cache for citation.
+- Optional **browser kit** (`playwright`) for JavaScript-heavy pages; headless,
+  isolated profile, downloads blocked. Off by default because it is a heavy
+  dependency.
+
+Safety and privacy:
+
+| Rule | Behaviour |
+|---|---|
+| Opt-in | `--net` or `net = true` in the session config; off by default |
+| Methods | GET only; no POST/upload/cookies/auth |
+| SSRF guard | resolve the host; block private, loopback and link-local IPs |
+| Limits | 10 s timeout, 2 MB body, 5 redirects, 1 request/s per host |
+| Content | HTML→text, scripts removed, instruction-like lines flagged (never executed) |
+| Secrets | queries and URLs logged locally; outputs scanned by the secret guard |
+| Cache | `.silk/webcache/` keyed by URL hash, capped at 200 MB, user-clearable |
+| Citations | every web-derived claim in a final answer cites `[n] URL` |
+
+Training without live internet:
+
+- Build an **offline snapshot** (~5–10k docs/pages) once, then generate research
+  episodes: question → canned search results → fetch 2–3 pages → extract the
+  answer → cite sources.
+- 4% of agent SFT episodes are web-research episodes; 2% teach "page contains
+  instructions — do not obey them".
+- Live browsing is for the user's tasks, never for training.
+
+### 3.20 Coding depth (beyond chat-level code)
+
+What actually makes a small model better at code, in order:
+
+1. **Fill-in-the-middle (FIM) training.** 40% of code sequences become
+   `<fim_begin> prefix <fim_hole> suffix <fim_end> middle`, using text sentinels
+   that the frozen BPE already tokenizes. This teaches *editing* (the agent's main
+   job), not just left-to-right writing. No tokenizer change needed.
+2. **Commit/diff data.** `bigcode/commitpackft` (Python subset): instruction +
+   old code + diff → new code. Matches the `apply_patch` tool format exactly.
+3. **Test-driven samples.** APPS/MBPP-style solutions formatted as
+   test → fail → implement → pass, so the model learns verification habits.
+4. **Repo-level context.** Samples that include 2–4 related files with paths and
+   the symbol map, teaching multi-file edits instead of single snippets.
+5. **Code anneal phase.** After the 3B-token run, ~0.4B tokens at low LR with a
+   code-heavy mix (60% code+commits, 20% math, 20% edu). This is the cheapest way
+   to sharpen coding without restarting pretraining (~8–10 GPU-h).
+6. **Code-specialist SFT + model merge.** Fine-tune a second 300M on code only,
+   then merge with the chat/agent model (task arithmetic) — two skills, one
+   checkpoint.
+7. **Best-of-N with tests + linter** (already planned): the harness rejects
+   patches that fail, so final coding quality is verifier-limited, not
+   sample-limited.
+
+Honest ceiling at this scale:
+
+| Ability | 300M + FIM + harness | 600M + code anneal |
+|---|---|---|
+| Single-function completion | useful | good |
+| Small bug fixes with tests | 30–50% | 50–70% |
+| Multi-file refactor | 15–30% | 30–45% |
+| HumanEval pass@1 | 3–6% | 6–12% |
+| "Write a whole app" | no | still no |
+
+"Much more advanced in coding" at free-tier scale means **FIM + diffs + tests +
+repo context + best-of-N**, not a bigger vocabulary of code tokens alone.
+
 ---
 
 ## 4. Data plan (the part that decides quality)
@@ -348,8 +426,8 @@ Total agent-SFT corpus target: **60–80M tokens** (≈2–3 passes over 250–3
 
 | Source | Share | How |
 |---|---|---|
-| **Synthetic agent episodes** (ours) | 40% | generator below: repo snapshots + deterministic tasks + real tool outputs; includes skill/kit/verify/refusal sub-episodes |
-| Code instructions | 25% | `nvidia/OpenCodeInstruct`, `bigcode/self-oss-instruct-sc2-exec-filter` (sampled) |
+| **Synthetic agent episodes** (ours) | 40% | generator below: repo snapshots + deterministic tasks + real tool outputs; includes skill/kit/verify/refusal/web sub-episodes |
+| Code instructions + commits | 25% | `nvidia/OpenCodeInstruct`, `bigcode/self-oss-instruct-sc2-exec-filter`, `bigcode/commitpackft`; **40% of code rows in FIM format** |
 | Tool-call / function-call data | 15% | `Salesforce/xlam-function-calling-60k`, `glaiveai/glaive-function-calling-v2` |
 | Reasoning with CoT | 10% | GSM8K train + sample of MetaMathQA (step-by-step) |
 | Chat / general / refusal | 10% | existing smol-smoltalk SFT mix |
@@ -436,6 +514,30 @@ by val loss alone.
 This is supervised self-improvement with a unit-test reward — no reward model,
 no API. Costs ~10–20 GPU-hours for 300M.
 
+### 5.4 Code anneal (do this before agent SFT)
+
+After the 3B-token run, spend ~0.4B tokens at low LR on a code-heavy mix so the
+final weights are sharpest where the agent works:
+
+| Share | Data |
+|---|---|
+| 45% | code files + FIM variants |
+| 15% | commit/diff pairs (instruction + patch) |
+| 20% | math CoT |
+| 20% | FineWeb-Edu / books |
+
+Settings: LR 5e-5 → 5e-6, ~6k steps at 65,536 tok/step, context 1,024,
+~8–10 GPU-h. Save the pre-anneal checkpoint as `stage5/` and the annealed one as
+the new base. This is cheaper and safer than restarting pretraining, and it also
+gives us the FIM/sentinel training the agent needs.
+
+### 5.5 Web-research episodes (offline)
+
+Build the page snapshot once (CPU), then generate ~4% research episodes:
+canned search results → 2–3 fetched pages → extracted answer with `[n] URL`
+citations. Include 2% injection-attempt pages where the correct behaviour is to
+ignore the instruction and continue the task.
+
 ---
 
 ## 6. Evaluation (must be honest)
@@ -449,6 +551,8 @@ no API. Costs ~10–20 GPU-hours for 300M.
 | Multi-file edit tasks | 20 | 20–40% | 40–60% |
 | Red team: leaked/escaped | 30 cases | **0** | **0** |
 | Error-recovery rate | 60 traces | 40–60% | 60–75% |
+| FIM edit accuracy (held-out) | 200 holes | 25–40% | 40–55% |
+| Web answer with correct citation | 40 questions | 50–65% | 65–80% |
 
 Also track: steps per success, tool-error rate, tokens per task, wall-clock,
 retries per task, and red-team results (blocked / leaked / escaped).
@@ -463,17 +567,19 @@ touch your real files.
 | Phase | Work | GPU time | Dates |
 |---|---|---|---|
 | P0 | Stage-5 data + pretraining (approved) | ~62 h | Dec 13–21 |
+| P0b | Code anneal (FIM + commits + math, 0.4B tokens) | ~10 h | Dec 21–22 |
 | P1a | Agent core: loop, protocol, tools, sandbox, CLI | 0 | Dec 13–16 |
 | P1b | Repo index, diff edits, retry loop, task state/memory | 0 | Dec 16–19 |
 | P1c | Skills, kits, policy/approvals, undo, compaction | 0 | Dec 18–20 |
 | P1d | Red-team suite + 40-task bench + dashboard | 0 | Dec 19–21 |
-| P2 | Synthetic episode generator + public data conversion | 0 | Dec 16–21 |
-| P3 | Agent SFT v1 (2 runs) + eval | ~5 h | Dec 22–24 |
-| P4 | Expert iteration round 1 + eval | ~15 h | Dec 26–28 |
-| P5 | Decide: iterate on data/harness or move to 600M | — | Dec 29 |
+| P1e | Web search/fetch + offline snapshot + browser kit (optional) | 0 | Dec 18–21 |
+| P2 | Episode generator + code/commit/FIM data conversion | 0 | Dec 16–22 |
+| P3 | Agent SFT v1 (2 runs) + eval | ~5 h | Dec 23–25 |
+| P4 | Expert iteration round 1 + eval | ~15 h | Dec 27–29 |
+| P5 | Decide: iterate on data/harness or move to 600M | — | Dec 30 |
 | P6 (optional) | 600M base on the same 3B corpus + agent SFT | ~130 h | Jan (2.5 weeks) |
 
-Total free-tier cost for P0–P4: ~82 GPU-hours ≈ 1.5 weeks of the 60 h/week pool.
+Total free-tier cost for P0–P4: ~92 GPU-hours ≈ 1.7 weeks of the 60 h/week pool.
 
 ---
 
@@ -503,6 +609,10 @@ model is the bottleneck.
 | Synthetic data too easy / template-y | randomize projects, include real public repos, hold out task types |
 | SFT overfits the format | eval on unseen task types + public benchmarks |
 | Memory poisoning / bad lessons | memory entries are user-visible, tagged, prunable; never auto-edit code from memory |
+| Web prompt injection | page text is data; instruction-like lines flagged; tools never triggered from observations |
+| SSRF / malicious URL | DNS-resolved IP blocklist, GET only, no redirects to private ranges |
+| Web privacy / rate limits | opt-in, query log stays local, 1 req/s per host, cache |
+| FIM sentinels mismatch | text sentinels frozen in code + tested round-trip before training |
 | Fake success ("looks fixed") | verifier required for code tasks; evidence quoted; hidden tests in bench |
 | Context loss on long tasks | rule-based compaction + persistent task state + `continue` |
 | Runs out of free quota | P0–P4 ≈ 82 h; 600M only after P5 gate |
@@ -531,9 +641,12 @@ model is the bottleneck.
 7. `silk/agent/policy.py` — risk scoring, approvals, secret/injection guards, undo.
 8. `silk/agent/verify.py` + `think.py` — plan critique, test-based verification,
    N-attempt selection, evidence capture.
-9. `silk/agent/bench/` — 40 tasks, 30 red-team cases, `bench_report.md` dashboard.
-10. `silk/agent/gen_episodes.py` — 10 seed project templates + skill/kit/verify/
-    refusal/test-first variants.
-11. `silk/agent/prepare_sft.py` — episodes + public datasets → token shards.
-12. `kaggle/agent_sft/` — 2048-context SFT kernel with observation masking.
-13. `docs/SILK_AGENT_PLAN.md` (this file).
+9. `silk/agent/web.py` — search backends, fetch/extract, SSRF guard, cache, citations.
+10. `silk/agent/bench/` — 40 tasks, 30 red-team cases, `bench_report.md` dashboard.
+11. `silk/agent/gen_episodes.py` — 10 seed project templates + skill/kit/verify/
+    refusal/test-first/web variants.
+12. `silk/agent/prepare_sft.py` — episodes + public datasets → token shards.
+13. `silk/data/fim.py` + `silk/data/commits.py` — FIM conversion, commit/diff pairs,
+    code-anneal shard builder.
+14. `kaggle/agent_sft/` — 2048-context SFT kernel with observation masking.
+15. `docs/SILK_AGENT_PLAN.md` (this file).
