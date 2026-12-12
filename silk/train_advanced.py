@@ -26,7 +26,7 @@ import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Tuple, Union
 
 import torch
 import torch.nn as nn
@@ -74,37 +74,57 @@ class TokenDataset(Dataset):
         return x.clone(), y.clone()
 
 
-class MemmapTokenDataset(Dataset):
-    """Token dataset backed by a ``.bin`` file of uint16 token ids.
+class ShardedTokenDataset(Dataset):
+    """Token dataset across several uint16 ``.bin`` shards.
 
-    Stage 4 corpora reach ~1B tokens, which is 8 GB as int64 in RAM. Keeping the
-    file memory-mapped (and uint16 on disk) lets a 16 GB notebook host train on
-    it without loading everything up front.
+    Stage 5 is split into ~250M-token parts so the data builder can upload each
+    part as it finishes and the hub never holds one multi-GB file. Blocks are
+    chosen uniformly by a global index, so shuffling mixes the parts.
     """
 
-    def __init__(self, path: Path, block_size: int, *, stride: Optional[int] = None) -> None:
+    def __init__(self, paths, block_size: int, *, stride: Optional[int] = None) -> None:
+        import bisect
+
         import numpy as np
 
-        self.path = Path(path)
+        self.paths = [Path(p) for p in paths]
+        if not self.paths:
+            raise ValueError("No token shards given")
         self.block_size = block_size
         self.stride = stride or block_size
-        self._np = np
-        self.tokens = np.memmap(self.path, dtype=np.uint16, mode="r")
-        max_start = len(self.tokens) - block_size - 1
-        if max_start <= 0:
-            raise ValueError(
-                f"Corpus too short ({len(self.tokens)} tokens) for block_size {block_size}"
-            )
-        self.num_blocks = len(range(0, max_start + 1, self.stride))
+        self._bisect = bisect
+        self.mmaps = []
+        blocks = []
+        for path in self.paths:
+            if not path.is_file():
+                raise FileNotFoundError(f"Token shard not found: {path}")
+            mm = np.memmap(path, dtype=np.uint16, mode="r")
+            n = (len(mm) - block_size - 1) // self.stride + 1
+            if n <= 0:
+                raise ValueError(f"Shard too short ({len(mm)} tokens): {path}")
+            self.mmaps.append(mm)
+            blocks.append(n)
+        self.cum = [0]
+        for b in blocks:
+            self.cum.append(self.cum[-1] + b)
 
     def __len__(self) -> int:
-        return self.num_blocks
+        return self.cum[-1]
 
     def __getitem__(self, idx: int) -> Tuple[torch.Tensor, torch.Tensor]:
-        start = idx * self.stride
-        x = torch.from_numpy(self.tokens[start : start + self.block_size].astype("int64"))
-        y = torch.from_numpy(self.tokens[start + 1 : start + 1 + self.block_size].astype("int64"))
+        i = self._bisect.bisect_right(self.cum, idx) - 1
+        start = (idx - self.cum[i]) * self.stride
+        mm = self.mmaps[i]
+        x = torch.from_numpy(mm[start : start + self.block_size].astype("int64"))
+        y = torch.from_numpy(mm[start + 1 : start + 1 + self.block_size].astype("int64"))
         return x, y
+
+
+class MemmapTokenDataset(ShardedTokenDataset):
+    """Single-shard convenience wrapper (kept for existing callers)."""
+
+    def __init__(self, path: Path, block_size: int, *, stride: Optional[int] = None) -> None:
+        super().__init__([path], block_size, stride=stride)
 
 
 def _load_corpus(data_path: Path) -> str:
@@ -168,7 +188,7 @@ def _create_dataloaders(
 
 
 def _create_memmap_dataloaders(
-    train_path: Path,
+    train_path,
     val_path: Optional[Path],
     block_size: int,
     batch_size: int,
@@ -177,10 +197,14 @@ def _create_memmap_dataloaders(
     pin_memory: bool = False,
     stride: Optional[int] = None,
 ) -> Tuple[DataLoader, DataLoader]:
-    """Dataloaders over pre-tokenized uint16 ``.bin`` shards."""
-    train_ds = MemmapTokenDataset(train_path, block_size, stride=stride)
+    """Dataloaders over pre-tokenized uint16 ``.bin`` shards.
+
+    ``train_path`` may be one path or a list of shards (Stage 5 uses parts).
+    """
+    paths = [Path(train_path)] if isinstance(train_path, (str, Path)) else [Path(p) for p in train_path]
+    train_ds = ShardedTokenDataset(paths, block_size, stride=stride)
     if val_path is not None and Path(val_path).is_file():
-        val_ds = MemmapTokenDataset(val_path, block_size, stride=stride)
+        val_ds = ShardedTokenDataset([Path(val_path)], block_size, stride=stride)
     else:
         print("[Data] No val shard given — validation reuses the training shard", flush=True)
         val_ds = train_ds
@@ -334,7 +358,7 @@ def train_silk_model_advanced(
     hf_token: Optional[str] = None,
     max_hours: float = 0.0,
     tokenizer_path: Optional[str] = None,
-    tokens_path: Optional[str] = None,
+    tokens_path: Optional[Union[str, List[str]]] = None,
     val_tokens_path: Optional[str] = None,
     optim: str = "adamw",
     use_ema: bool = True,
@@ -372,17 +396,22 @@ def train_silk_model_advanced(
         print(f"[Data] Tokenizer: {type(tokenizer).__name__} vocab={len(tokenizer):,}")
 
     if tokens_path:
-        # Stage 4 path: the corpus is already tokenized into uint16 .bin shards,
+        # Stage 4/5 path: the corpus is already tokenized into uint16 .bin shards,
         # so we never hold hundreds of MB of text (or int64 ids) in RAM.
-        tokens_file = Path(tokens_path)
-        if not tokens_file.is_file():
-            raise FileNotFoundError(f"Tokenized corpus not found: {tokens_file}")
-        n_tokens = tokens_file.stat().st_size // 2
+        tokens_files = (
+            [Path(tokens_path)] if isinstance(tokens_path, (str, Path))
+            else [Path(p) for p in tokens_path]
+        )
+        for tokens_file in tokens_files:
+            if not tokens_file.is_file():
+                raise FileNotFoundError(f"Tokenized corpus not found: {tokens_file}")
+        n_tokens = sum(f.stat().st_size // 2 for f in tokens_files)
+        total_bytes = sum(f.stat().st_size for f in tokens_files)
         print(f"[Data] Pre-tokenized corpus: {n_tokens:,} tokens "
-              f"({tokens_file.stat().st_size / 1e9:.2f} GB) {tokens_file}")
+              f"({total_bytes / 1e9:.2f} GB) in {len(tokens_files)} shard(s)")
         text = ""
         corpus_fp = hashlib.sha256(
-            f"{n_tokens}:{tokens_file.stat().st_size}:{tokens_file.name}".encode()
+            (f"{n_tokens}:{total_bytes}:" + ",".join(f.name for f in tokens_files)).encode()
         ).hexdigest()[:16]
         if not tokenizer_path:
             raise SystemExit("--tokens requires --tokenizer (the vocab must match the shards)")
@@ -507,7 +536,7 @@ def train_silk_model_advanced(
     # Data loaders
     if tokens_path:
         train_loader, val_loader = _create_memmap_dataloaders(
-            Path(tokens_path), Path(val_tokens_path) if val_tokens_path else None,
+            tokens_files, Path(val_tokens_path) if val_tokens_path else None,
             cfg.block_size, batch_size,
             stride=stride, num_workers=num_workers, pin_memory=(device == "cuda"),
         )
@@ -886,7 +915,7 @@ if __name__ == "__main__":
     parser.add_argument("--out-dir", default="silk_data", help="Output directory")
     parser.add_argument("--preset", default="small", choices=list(MODEL_PRESETS.keys()))
     parser.add_argument("--tokenizer", default=None, help="Path to tokenizer.json (BPE). Default: byte tokenizer")
-    parser.add_argument("--tokens", default=None, help="Path to a pre-tokenized uint16 .bin shard (skips text loading)")
+    parser.add_argument("--tokens", default=None, help="Pre-tokenized uint16 .bin shard(s); comma-separated for several parts")
     parser.add_argument("--val-tokens", default=None, help="Optional pre-tokenized validation shard")
     parser.add_argument("--steps", type=int, default=5000)
     parser.add_argument("--batch-size", type=int, default=8)
@@ -984,7 +1013,7 @@ if __name__ == "__main__":
         hf_token=args.hf_token or os.environ.get("HF_TOKEN"),
         max_hours=args.max_hours,
         tokenizer_path=args.tokenizer,
-        tokens_path=args.tokens,
+        tokens_path=(args.tokens.split(",") if args.tokens and "," in args.tokens else args.tokens),
         val_tokens_path=args.val_tokens,
         optim=args.optim,
         use_ema=not args.no_ema,
