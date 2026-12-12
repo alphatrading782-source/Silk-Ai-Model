@@ -82,6 +82,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     p.add_argument("--repo", default=".", help="repository root (default: .)")
     p.add_argument("--mode", choices=["suggest", "edit", "auto"], default="edit")
     p.add_argument("--yes", action="store_true", help="skip confirmation prompts")
+    p.add_argument("--net", action="store_true",
+                   help="allow web_search/fetch_url (web content is untrusted data)")
     p.add_argument("--max-steps", type=int, default=20)
     p.add_argument("--max-seconds", type=float, default=900.0)
     p.add_argument("--checkpoint", default=str(DEFAULT_CKPT))
@@ -99,13 +101,14 @@ def main(argv: Optional[list[str]] = None) -> int:
         p.error("provide a task, or use --demo")
 
     root = Path(args.repo).resolve()
-    toolbox = Toolbox(root, mode=args.mode, confirm=_confirm_factory(args))
+    toolbox = Toolbox(root, mode=args.mode, confirm=_confirm_factory(args), net=args.net)
     backend = _model_backend(Path(args.checkpoint), args.tokenizer, args.device,
                              args.max_new_tokens)
     loop = AgentLoop(backend, toolbox, max_steps=args.max_steps,
                      max_seconds=args.max_seconds)
 
-    print(f"[agent] repo={root} mode={args.mode} tools={len(toolbox.specs())}")
+    print(f"[agent] repo={root} mode={args.mode} tools={len(toolbox.specs())} "
+          f"net={'on (untrusted)' if args.net else 'off'}")
     result = loop.run(task)
     print("\n" + "=" * 60)
     print(result.final)

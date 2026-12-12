@@ -46,6 +46,8 @@ class AgentLoop:
         started = time.time()
         last_call: Optional[str] = None
         repeats = 0
+        used_web = False
+        nudged_citation = False
 
         for step in range(1, self.max_steps + 1):
             if time.time() - started > self.max_seconds:
@@ -67,6 +69,15 @@ class AgentLoop:
                 continue
 
             if reply.kind == "final":
+                if used_web and "http" not in reply.text and not nudged_citation:
+                    nudged_citation = True
+                    transcript += (
+                        f"\nASSISTANT: <final>{reply.text}</final>\n"
+                        "OBSERVATION: CITE REQUIRED: you used the web; include the source "
+                        "url in your <final>, or state that you did not use it.\n"
+                    )
+                    self._log({"step": step, "citation_required": True})
+                    continue
                 transcript += f"\nASSISTANT: <final>{reply.text}</final>\n"
                 self._log({"step": step, "final": reply.text})
                 return self._result(True, reply.text, step, transcript, "final")
@@ -83,6 +94,10 @@ class AgentLoop:
                 return self._result(True, summary, step, transcript, "finish")
 
             observation = self.toolbox.execute(reply.name, reply.args)
+            if reply.name in {"web_search", "fetch_url"} and not observation.startswith(
+                ("DENIED", "WEB ERROR")
+            ):
+                used_web = True
             transcript += (
                 f'\nASSISTANT: <tool>{{"name": "{reply.name}"}}</tool>'
                 f"\nOBSERVATION: {observation[:1_500]}\n"

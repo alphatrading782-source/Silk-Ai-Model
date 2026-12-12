@@ -17,6 +17,7 @@ Locked plan. Priorities are ordered: if something slips, cut from the bottom.
 | Agent harness v1 | **done** | `silk/agent/`, 33 tests green, `--demo` fixes a test |
 | Agent SFT corpus v1 | **done** | `silk/agent/sft_data.py`, 1,200 episodes, 2.29M chars |
 | Repo index + diff + retries | **done** | `index.py`, `diff.py`, retry path in `loop.py` |
+| Web search + fetch | **done** | `web.py`, `--net`, SSRF guard, injection policy, citation check, 51 tests |
 
 ---
 
