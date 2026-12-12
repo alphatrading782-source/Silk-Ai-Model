@@ -88,6 +88,44 @@ that on free Kaggle.
 So the constraint to choose is explicit: **free** or **frontier** — not both.
 The plan maximises the free side honestly and lists the paid options in §7.
 
+### 1.3 Even with unlimited time
+
+Time is not the only binding constraint. Two hard walls remain:
+
+**Wall 1 — memory per device.** A T4 has 16 GB. Training state is roughly
+`16 bytes/parameter` (fp32 weights + grads + 8-bit Adam moments). That caps a
+single T4 at **~1B parameters**; 3B does not fit, and a frontier-class
+1T-parameter model needs **~10 TB of training state** plus trillions of tokens.
+Kaggle gives one 16 GB GPU per session with no NVLink and no persistent
+multi-node cluster, so no amount of waiting turns 16 GB into 10 TB.
+
+**Wall 2 — lifetime compute.** 60 h/week for 80 years ≈ 250,000 GPU-hours
+≈ **2.3×10²² FLOPs**. That is ~**0.02% of one frontier training run**
+(~10²⁶ FLOPs) — about 1/4,000th, before data, RL, and failed experiments.
+
+So the free ladder ends here, no matter the calendar:
+
+| Year (free tier) | Best realistic model | Compared with |
+|---|---|---|
+| 2026 | 585M, ~5B tokens | CodeGen-350M (2022) |
+| 2027–28 | 1B, ~20B tokens | 2023 1B models |
+| 2030s | 1B, ~100B tokens | a good 2023 1B, still not GPT-6 |
+| any year | **cannot hold or train >1B on a T4** | 1,000× short in parameters |
+
+Meanwhile the frontier keeps moving. "Far more advanced than GPT-6" is a target
+that recedes faster than free hardware can chase it.
+
+**The only honest ways to a GPT-6-beating model:**
+1. A frontier-scale cluster (thousands of H100/B200, $10M–$1B+ per run) and a
+   research team.
+2. A hosted frontier API (capability now, but not local and not free).
+3. Win on **grounding instead of generality**: SILK knows your repo, your tests,
+   your assets and can run them — a 1B system can beat a frontier model's
+   zero-shot answer on your narrow tasks, and that advantage is real.
+
+Everything else is storytelling.
+
+
 
 
 Free-tier token math (585M, ~6.5k tok/s on a T4):
