@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Northwind Studio · Brand, web and product design</title>
+    <meta
+      name="description"
+      content="Northwind is a small design studio building brands, websites and product interfaces that convert."
+    />
+    <meta property="og:title" content="Northwind Studio" />
+    <meta property="og:description" content="Brand, web and product design for ambitious teams." />
+    <meta property="og:type" content="website" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <a class="logo" href="#top" aria-label="Northwind home">
+        <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+          <path d="M13 1 25 8v10L13 25 1 18V8z" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M13 7v12M7 10l6 3 6-3" fill="none" stroke="currentColor" stroke-width="2" />
+        </svg>
+        <span>Northwind</span>
+      </a>
+      <nav aria-label="Primary">
+        <a href="#services">Services</a>
+        <a href="#work">Work</a>
+        <a href="#process">Process</a>
+        <a class="nav-cta" href="#contact">Start a project</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="top">
+        <p class="eyebrow">Design studio · est. 2019</p>
+        <h1>We build brands that look expensive and websites that actually sell.</h1>
+        <p class="lede">
+          Strategy, identity and front-end in one small team. No account managers,
+          no hand-offs, no six-month discovery phase.
+        </p>
+        <div class="hero-actions">
+          <a class="button" href="#contact">Book an intro call</a>
+          <a class="link" href="#work">See selected work</a>
+        </div>
+        <dl class="stats">
+          <div><dt>48</dt><dd>launches</dd></div>
+          <div><dt>4.9/5</dt><dd>client rating</dd></div>
+          <div><dt>3 wks</dt><dd>typical build</dd></div>
+        </dl>
+      </section>
+
+      <section id="services" class="section">
+        <div class="section-head">
+          <p class="eyebrow">Services</p>
+          <h2>Three things, done properly.</h2>
+        </div>
+        <div class="cards">
+          <article class="card">
+            <span class="num">01</span>
+            <h3>Brand identity</h3>
+            <p>Positioning, naming, logo, type and colour systems. A kit your team can actually use.</p>
+            <ul>
+              <li>Strategy workshop</li>
+              <li>Visual identity</li>
+              <li>Brand guidelines</li>
+            </ul>
+          </article>
+          <article class="card">
+            <span class="num">02</span>
+            <h3>Websites</h3>
+            <p>Fast, accessible, responsive sites with real content. Built to be edited, not babysat.</p>
+            <ul>
+              <li>Marketing sites</li>
+              <li>E-commerce</li>
+              <li>3D and motion</li>
+            </ul>
+          </article>
+          <article class="card">
+            <span class="num">03</span>
+            <h3>Product UI</h3>
+            <p>Interfaces that reduce support tickets: clear flows, honest empty states, sane defaults.</p>
+            <ul>
+              <li>Design systems</li>
+              <li>Dashboards</li>
+              <li>Prototypes</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="work" class="section">
+        <div class="section-head">
+          <p class="eyebrow">Selected work</p>
+          <h2>Recent launches.</h2>
+        </div>
+        <div class="work-grid">
+          <article class="work">
+            <div class="thumb thumb-a" aria-hidden="true"></div>
+            <h3>Halcyon Coffee</h3>
+            <p>Identity and storefront for a specialty roaster. +38% online revenue in 90 days.</p>
+          </article>
+          <article class="work">
+            <div class="thumb thumb-b" aria-hidden="true"></div>
+            <h3>Fieldkit</h3>
+            <p>Product site and design system for a field-service app used by 12,000 crews.</p>
+          </article>
+          <article class="work">
+            <div class="thumb thumb-c" aria-hidden="true"></div>
+            <h3>Atlas Freight</h3>
+            <p>Rebrand and 3D configurator for a logistics platform. 2.1s median load.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="process" class="section">
+        <div class="section-head">
+          <p class="eyebrow">Process</p>
+          <h2>No black boxes.</h2>
+        </div>
+        <ol class="steps">
+          <li><strong>Week 1 — Clarify.</strong> One workshop, one written brief, one fixed price.</li>
+          <li><strong>Week 2 — Design.</strong> Two directions, one chosen, refined in the open.</li>
+          <li><strong>Week 3 — Build.</strong> Real content, real devices, real tests. Launch together.</li>
+        </ol>
+      </section>
+
+      <section class="quote">
+        <blockquote>
+          “They replaced three vendors and still shipped two weeks early. The site
+          pays for itself every month.”
+        </blockquote>
+        <p class="cite">Maya R. · Founder, Halcyon Coffee</p>
+      </section>
+
+      <section id="contact" class="cta">
+        <h2>Tell us what you're launching.</h2>
+        <p>One reply within a business day. No pitch deck, no pressure.</p>
+        <form class="contact-form" action="#" method="post" novalidate>
+          <label for="email">Work email</label>
+          <div class="row">
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required />
+            <button type="submit">Start a project</button>
+          </div>
+          <p class="fine" id="form-status" role="status">We'll only use this to reply.</p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>© <span id="year">2026</span> Northwind Studio. Built locally, verified in a real browser.</p>
+      <ul>
+        <li><a href="#top">Top</a></li>
+        <li><a href="#services">Services</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </footer>
+
+    <script type="module" src="./runtime.js"></script>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -20,6 +20,7 @@ Locked plan. Priorities are ordered: if something slips, cut from the bottom.
 | Web search + fetch | **done** | `web.py`, `--net`, SSRF guard, injection policy, citation check, 51 tests |
 | Canvas images (code-art) | **done** | `silk/canvas/`: deterministic SVG characters, verification, 21 tests |
 | Web3D template + verifier | **done** | `templates/web3d-basic`, `silk/studio/`: real headless WebGL check, screenshot |
+| Professional site template | **done** | `templates/site-pro`: responsive agency site, passes webcheck (title/viewport/h1/links, no errors) |
 | Shopify/commerce plan | **done** | `docs/SHOPIFY_PLAN.md`: architecture, gates, phases, ceilings |
 
 ---
