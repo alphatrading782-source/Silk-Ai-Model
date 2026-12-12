@@ -4,8 +4,11 @@ Goal: turn SILK from "a chat model" into a **local agent** that can read a repo,
 write and fix code, run tests, use tools, and reason through multi-step tasks —
 100% locally, no cloud APIs.
 
-Status: plan only (no agent code written yet). The Stage-5 pretraining already
-approved stays the foundation.
+Status: plan only (no agent runtime code written yet). The Stage-5 pretraining and
+the 585M up-scale (`docs/STAGE6_PLAN.md`) are the foundation.
+
+Companion docs: `docs/SILK_CAPABILITY_PLAN.md` (quality ladder, token math),
+`docs/SILK_3D_PLAN.md` (Studio / 3D projects), `docs/STAGE5_PLAN.md`.
 
 ---
 
@@ -490,6 +493,11 @@ Stage 5: 300M on 3B fresh tokens (FineWeb-Edu + code + math + mix + SFT),
 ~62 GPU-hours, ~1.2 weeks. This is the prerequisite — a model that has never
 seen code cannot learn tool use.
 
+Stage 6: depth up-scale to **585M** (20 → 40 layers, `silk/upscale.py`) plus
+1.5B continued tokens and a 0.4B code anneal, ~81 GPU-hours. Details and gates in
+`docs/STAGE6_PLAN.md`. Agent SFT is run on the 302M first (to validate the
+harness), then repeated on the 585M base.
+
 ### 5.2 Agent SFT (after Stage 5)
 
 | Setting | Value |
@@ -577,7 +585,7 @@ touch your real files.
 | P3 | Agent SFT v1 (2 runs) + eval | ~5 h | Dec 23–25 |
 | P4 | Expert iteration round 1 + eval | ~15 h | Dec 27–29 |
 | P5 | Decide: iterate on data/harness or move to 600M | — | Dec 30 |
-| P6 (optional) | 600M base on the same 3B corpus + agent SFT | ~130 h | Jan (2.5 weeks) |
+| P6 (optional) | 585M depth up-scale + 1.5B tokens + code anneal | ~97 h | Jan (1.6 weeks) |
 
 Total free-tier cost for P0–P4: ~92 GPU-hours ≈ 1.7 weeks of the 60 h/week pool.
 

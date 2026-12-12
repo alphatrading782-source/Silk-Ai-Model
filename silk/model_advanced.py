@@ -63,6 +63,23 @@ MODEL_PRESETS: dict[str, dict[str, Any]] = {
         "block_size": 1024, "n_layer": 20, "n_head": 18, "n_kv_head": 6, "n_embd": 1152,
         "hidden_mult": 8/3, "attn_type": "sdpa", "window_size": 1024,
     },
+    # ~590M params with the 16k BPE — the Stage-6 step up from 300M.
+    # Deep (32 layers) rather than wide: at small scale, depth helps reasoning
+    # per parameter, and the width stays a multiple-friendly 1280.
+    "silk-600m": {
+        "block_size": 1024, "n_layer": 32, "n_head": 16, "n_kv_head": 4, "n_embd": 1280,
+        "hidden_mult": 8/3, "attn_type": "sdpa", "window_size": 1024,
+        "gradient_checkpointing": True,
+    },
+    # ~585M params with the 16k BPE — a pure depth up-scale of silk-300m:
+    # identical 1152-wide blocks, 20 -> 40 layers. silk/upscale.py copies a
+    # trained 300M checkpoint into this shape, which is much cheaper than
+    # training a 600M model from scratch on free T4 hours.
+    "silk-600m-up": {
+        "block_size": 1024, "n_layer": 40, "n_head": 18, "n_kv_head": 6, "n_embd": 1152,
+        "hidden_mult": 8/3, "attn_type": "sdpa", "window_size": 1024,
+        "gradient_checkpointing": True,
+    },
     # ~1B params with a 16k BPE vocab — needs 8-bit Adam + gradient checkpointing
     "silk-1b": {
         "block_size": 1024, "n_layer": 22, "n_head": 32, "n_kv_head": 8, "n_embd": 2048,
