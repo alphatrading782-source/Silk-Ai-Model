@@ -30,6 +30,44 @@ and *good* small models are trained far past that.
 Anything that claims otherwise would be dishonest. What *is* achievable is a
 model that is genuinely useful inside a harness, on narrow, verifiable tasks.
 
+### 1.1 Who does this actually rival?
+
+Projections for the planned stack (to be replaced by measured numbers at release):
+
+| SILK stage | Closest published model (general benchmarks) | On our narrow, verified tasks |
+|---|---|---|
+| 302M chat (today) | GPT-2-era small chat model (2020); HumanEval ~1–3% | basic snippet/FAQ helper |
+| **585M base + SFT** | **CodeGen-350M-mono (2022, HumanEval ~13%)** / Pythia-410M class | 30–50% on single-file bug fixes with a test |
+| 585M + harness + best-of-N | CodeGen-350M with execution filtering (~10–14%) | behaves like a 1–3B general model **on templated tasks** |
+| 585M + Studio (3D) | template-based 3D exporters, not a creative artist | junior technical artist for E1–E3 tasks |
+
+It will **not** rival any modern small model on breadth:
+
+| Model | Tokens seen | HumanEval | Verdict |
+|---|---|---|---|
+| Qwen2.5-Coder-0.5B | 5.5T | ~28–30% | **out of reach** (~75 T4-years) |
+| SmolLM2-360M | ~4T | low but broad | out of reach on general knowledge |
+| Llama-3.2-1B | ~9T | ~25%+ | out of reach |
+| Phi-3-mini (3.8B) | 3.3T | ~55% | out of reach |
+| GPT-3.5-class chat | ~trillions + RLHF | ~70% | out of reach |
+
+The honest win is **not** the benchmark column. It is: zero cost, offline,
+private, 642 MB on disk, and a verification loop that lets a 585M model complete
+real small tasks that a bigger model would also need tools for.
+
+What it would take to close the gap (T4 hours at ~6.5k tok/s, 60 h/week pool):
+
+| Target | Tokens | GPU hours | Calendar |
+|---|---|---|---|
+| CodeGen-350M-class (our plan) | 5B | ~214 | ~3.6 weeks |
+| A 10× smaller replica of Qwen-0.5B | 550B | ~23,500 | ~7.5 years |
+| Qwen2.5-Coder-0.5B itself | 5.5T | ~235,000 | ~75 years |
+| Llama-3.2-1B-class | ~9T | ~385,000 | ~123 years |
+
+That table is the reason the plan invests in the harness, narrow domains, and
+templates instead of pretending raw scale is reachable.
+
+
 Free-tier token math (585M, ~6.5k tok/s on a T4):
 
 | Tokens | GPU hours | Calendar (60 h/week, 2 accounts) |
