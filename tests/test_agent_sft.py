@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import unittest
+from pathlib import Path
 
 from silk.agent import protocol
 from silk.agent.sft_data import (
@@ -96,6 +97,36 @@ class BuildTests(unittest.TestCase):
             [render(e) for e in again],
             [render(e) for e in self.episodes],
         )
+
+
+class PrepareSftTests(unittest.TestCase):
+    """Tokenization round-trip, skipped when the local tokenizer is absent."""
+
+    TOKENIZER = Path("checkpoints/tokenizer.json")
+
+    def test_tokenizes_to_uint16_shards(self) -> None:
+        if not self.TOKENIZER.is_file():
+            self.skipTest("checkpoints/tokenizer.json not present")
+        import json
+        import tempfile
+
+        from silk.agent.prepare_sft import EOS_MARK, main as prepare_main
+
+        episodes = build(40, seed=5)
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "corpus.txt"
+            src.write_text("".join(render(e) + EOS_MARK + "\n" for e in episodes),
+                           encoding="utf-8")
+            out = Path(tmp) / "bpe"
+            code = prepare_main(["--in", str(src), "--out-dir", str(out),
+                                 "--tokenizer", str(self.TOKENIZER)])
+            self.assertEqual(code, 0)
+            meta = json.loads((out / "meta.json").read_text())
+            self.assertGreater(meta["train_tokens"], 0)
+            self.assertGreater(meta["val_tokens"], 0)
+            self.assertEqual(meta["examples"], 40)
+            self.assertEqual((out / "train.bin").stat().st_size, meta["train_tokens"] * 2)
+            self.assertEqual((out / "val.bin").stat().st_size, meta["val_tokens"] * 2)
 
 
 if __name__ == "__main__":
