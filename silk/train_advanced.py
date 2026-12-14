@@ -334,6 +334,7 @@ def train_silk_model_advanced(
     rope_yarn_factor: float = 0.0,
     lr: float = 3e-4,
     min_lr: float = 3e-5,
+    lr_scale: float = 1.0,
     warmup_steps: int = 200,
     weight_decay: float = 0.1,
     betas: Tuple[float, float] = (0.9, 0.95),
@@ -370,6 +371,15 @@ def train_silk_model_advanced(
     torch.manual_seed(seed)
     random.seed(seed)
 
+    # Throttle the whole schedule with one number. Resumed runs keep the same
+    # cosine shape, but a run whose val loss stopped improving can drop the
+    # amplitude (e.g. 0.6x) instead of restarting the optimisation from scratch.
+    if not lr_scale > 0:
+        raise ValueError(f"lr_scale must be positive, got {lr_scale}")
+    if lr_scale != 1.0:
+        lr = lr * lr_scale
+        min_lr = min_lr * lr_scale
+
     if device is None:
         device = "cuda" if torch.cuda.is_available() else "cpu"
     device_obj = torch.device(device)
@@ -384,6 +394,8 @@ def train_silk_model_advanced(
     print(f"[Config] Preset: {preset}")
     print(f"[Config] Steps: {steps}, Batch: {batch_size}, GradAccum: {grad_accum_steps}")
     print(f"[Config] LR: {lr}, MinLR: {min_lr}, Warmup: {warmup_steps}")
+    if lr_scale != 1.0:
+        print(f"[Config] LR scale: {lr_scale} (applied to LR and MinLR)")
     print(f"[Config] EMA decay: {ema_decay}, AMP: {use_amp and device == 'cuda'}")
 
     # Optional off-machine backup of checkpoints
@@ -929,6 +941,12 @@ if __name__ == "__main__":
     )
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--min-lr", type=float, default=3e-5)
+    parser.add_argument(
+        "--lr-scale",
+        type=float,
+        default=1.0,
+        help="Multiply LR and MinLR by this factor (throttle a resumed schedule, e.g. 0.6)",
+    )
     parser.add_argument("--warmup", type=int, default=200)
     parser.add_argument("--weight-decay", type=float, default=0.1)
     parser.add_argument("--grad-clip", type=float, default=1.0)
@@ -991,6 +1009,7 @@ if __name__ == "__main__":
         rope_yarn_factor=args.rope_yarn_factor,
         lr=args.lr,
         min_lr=args.min_lr,
+        lr_scale=args.lr_scale,
         warmup_steps=args.warmup,
         weight_decay=args.weight_decay,
         grad_clip=args.grad_clip,
