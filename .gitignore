@@ -30,3 +30,6 @@ Thumbs.db
 
 # Kaggle kernel push folders (may embed tokens; keep private)
 kaggle/
+
+# Local model artifacts imported from C: (weights, scratch runs) — never commit binaries
+imported/
