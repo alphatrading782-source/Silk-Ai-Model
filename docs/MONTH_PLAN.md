@@ -7,12 +7,13 @@ Locked plan. Priorities are ordered: if something slips, cut from the bottom.
 3. **Studio web3d/asset demo** (the wow)
 4. **3D game + extra kits** (stretch)
 
-## Status (updated 2026-12-12, evening)
+## Status (updated 2026-12-14, afternoon)
 
 | Item | State | Evidence |
 |---|---|---|
 | 3B-token Stage-5 corpus | **done** | 13 parts (3.011B tokens), meta + tokenizer + 8.19M-token val on HF |
-| Stage-5 pretraining | **running** | `silk-stage5-pretrain` pushed, T4, target 107,000 steps |
+| Stage-5 pretraining | **running** | `silk-stage5-pretrain` v4, T4, ~51.5k/107k steps, best val 3.9217 (ppl 50.5) |
+| Val drift fix | **done** | `--lr-scale 0.6` on the remaining schedule + 120-batch evals (`tests/test_train_lr_scale.py`) |
 | Chat SFT diagnosis | **done** | `docs/CHAT_DIAGNOSIS.md`: base too weak (SFT val 4.01, 1.34 bpb) |
 | Agent harness v1 | **done** | `silk/agent/`, 33 tests green, `--demo` fixes a test |
 | Agent SFT corpus v1 | **done** | `silk/agent/sft_data.py`, 1,200 episodes, 2.29M chars |
