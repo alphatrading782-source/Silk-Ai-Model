@@ -843,7 +843,10 @@ def train_silk_model_advanced(
         state.best_val_loss = final_val_loss
         state.best_val_ppl = final_val_ppl
         _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path, weights_only=True)
+        _save_checkpoint(model, optimizer, scaler, state, cfg, best_ckpt_path, weights_only=True)
         _save_ema(ema, ema_ckpt_path)
+        if backup is not None:
+            backup.queue(ckpt_path, ema_ckpt_path, best_ckpt_path)
         print(f"[Final] EMA model is best, saved as primary checkpoint")
 
     if ema is not None:
