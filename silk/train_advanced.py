@@ -127,6 +127,64 @@ class MemmapTokenDataset(ShardedTokenDataset):
         super().__init__([path], block_size, stride=stride)
 
 
+def _stable_hash(*parts: int) -> int:
+    """splitmix64 over integers; stable across processes and well spread.
+
+    A plain FNV chain clusters sequential indices in the high bits, which made
+    a 10% mix sample nothing at all. splitmix64's finalizer fixes that.
+    """
+    mask = 0xFFFFFFFFFFFFFFFF
+
+    def mix64(x: int) -> int:
+        x = (x + 0x9E3779B97F4A7C15) & mask
+        x = ((x ^ (x >> 30)) * 0xBF58476D1CE4E5B9) & mask
+        x = ((x ^ (x >> 27)) * 0x94D049BB133111EB) & mask
+        return x ^ (x >> 31)
+
+    h = 0
+    for p in parts:
+        h = mix64(h ^ (p & mask))
+    return h
+
+
+class MixedTokenDataset(Dataset):
+    """Draw ``ratio`` of the training blocks from a second (pretrain) corpus.
+
+    Instruction tuning on a small turn-level corpus collapses the base
+    distribution: the model forgets general text and loops. Keeping a steady
+    fraction of pretrain blocks in every batch holds it in place. The choice
+    is a pure function of (seed, index), so dataloader workers never disagree
+    and a resumed run sees the same schedule.
+    """
+
+    def __init__(
+        self,
+        primary: ShardedTokenDataset,
+        secondary: ShardedTokenDataset,
+        ratio: float,
+        *,
+        seed: int = 1234,
+    ) -> None:
+        if not 0.0 <= ratio <= 1.0:
+            raise ValueError(f"mix ratio must be in [0, 1], got {ratio}")
+        self.primary = primary
+        self.secondary = secondary
+        self.ratio = ratio
+        self.seed = seed
+        self._threshold = int(ratio * (1 << 64))
+
+    def __len__(self) -> int:
+        return len(self.primary)
+
+    def __getitem__(self, idx: int) -> Tuple[torch.Tensor, torch.Tensor]:
+        if self.ratio <= 0.0:
+            return self.primary[idx]
+        if _stable_hash(self.seed, idx) < self._threshold:
+            mix_idx = _stable_hash(self.seed ^ 0x9E3779B97F4A7C15, idx) % len(self.secondary)
+            return self.secondary[mix_idx]
+        return self.primary[idx]
+
+
 def _load_corpus(data_path: Path) -> str:
     """Load text from file or directory of .txt/.md/.py files."""
     if data_path.is_file():
@@ -196,13 +254,22 @@ def _create_memmap_dataloaders(
     num_workers: int = 0,
     pin_memory: bool = False,
     stride: Optional[int] = None,
+    mix_path: Optional[Union[str, Path]] = None,
+    mix_ratio: float = 0.0,
 ) -> Tuple[DataLoader, DataLoader]:
     """Dataloaders over pre-tokenized uint16 ``.bin`` shards.
 
     ``train_path`` may be one path or a list of shards (Stage 5 uses parts).
+    ``mix_path`` adds a second corpus whose blocks fill ``mix_ratio`` of each
+    epoch (used to keep pretrain knowledge alive during SFT).
     """
     paths = [Path(train_path)] if isinstance(train_path, (str, Path)) else [Path(p) for p in train_path]
-    train_ds = ShardedTokenDataset(paths, block_size, stride=stride)
+    train_ds: Dataset = ShardedTokenDataset(paths, block_size, stride=stride)
+    if mix_path is not None and mix_ratio > 0:
+        mix_ds = ShardedTokenDataset([Path(mix_path)], block_size, stride=stride)
+        train_ds = MixedTokenDataset(train_ds, mix_ds, mix_ratio)
+        print(f"[Data] Mixing {mix_ratio:.0%} of blocks from {mix_path} "
+              f"({len(mix_ds):,} blocks)", flush=True)
     if val_path is not None and Path(val_path).is_file():
         val_ds = ShardedTokenDataset([Path(val_path)], block_size, stride=stride)
     else:
@@ -361,6 +428,8 @@ def train_silk_model_advanced(
     tokenizer_path: Optional[str] = None,
     tokens_path: Optional[Union[str, List[str]]] = None,
     val_tokens_path: Optional[str] = None,
+    mix_tokens_path: Optional[str] = None,
+    mix_ratio: float = 0.0,
     optim: str = "adamw",
     use_ema: bool = True,
     grad_checkpoint: bool = False,
@@ -379,6 +448,10 @@ def train_silk_model_advanced(
     if lr_scale != 1.0:
         lr = lr * lr_scale
         min_lr = min_lr * lr_scale
+    if not 0.0 <= mix_ratio <= 1.0:
+        raise ValueError(f"mix_ratio must be in [0, 1], got {mix_ratio}")
+    if mix_ratio > 0 and not mix_tokens_path:
+        raise ValueError("mix_ratio > 0 needs mix_tokens_path")
 
     if device is None:
         device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -386,6 +459,10 @@ def train_silk_model_advanced(
 
     out_dir.mkdir(parents=True, exist_ok=True)
     ckpt_path = out_dir / "silk_model.pt"
+    # The canonical checkpoint is refreshed every save_every steps with whatever
+    # the weights are *now*. Without a separate copy, a run whose val loss has
+    # started drifting upward overwrites its own best model within 500 steps.
+    best_ckpt_path = out_dir / "silk_model_best.pt"
     ema_ckpt_path = out_dir / "silk_model_ema.pt"
     state_path = out_dir / "train_state.json"
     config_path = out_dir / "model_config.json"
@@ -551,6 +628,7 @@ def train_silk_model_advanced(
             tokens_files, Path(val_tokens_path) if val_tokens_path else None,
             cfg.block_size, batch_size,
             stride=stride, num_workers=num_workers, pin_memory=(device == "cuda"),
+            mix_path=mix_tokens_path, mix_ratio=mix_ratio,
         )
     else:
         train_loader, val_loader = _create_dataloaders(
@@ -669,10 +747,11 @@ def train_silk_model_advanced(
                 state.best_val_loss = val_loss
                 state.best_val_ppl = val_ppl
                 _save_checkpoint(model, optimizer, scaler, state, cfg, ckpt_path, weights_only=True)
+                _save_checkpoint(model, optimizer, scaler, state, cfg, best_ckpt_path, weights_only=True)
                 _save_ema(ema, ema_ckpt_path)
                 if backup is not None:
-                    backup.queue(ckpt_path, ema_ckpt_path, state_path)
-                print(f"  >>> New best! Saved to {ckpt_path}")
+                    backup.queue(ckpt_path, ema_ckpt_path, state_path, best_ckpt_path)
+                print(f"  >>> New best! Saved to {ckpt_path} and {best_ckpt_path.name}")
 
         # Periodic save
         if step % save_every == 0:
@@ -929,6 +1008,17 @@ if __name__ == "__main__":
     parser.add_argument("--tokenizer", default=None, help="Path to tokenizer.json (BPE). Default: byte tokenizer")
     parser.add_argument("--tokens", default=None, help="Pre-tokenized uint16 .bin shard(s); comma-separated for several parts")
     parser.add_argument("--val-tokens", default=None, help="Optional pre-tokenized validation shard")
+    parser.add_argument(
+        "--mix-tokens",
+        default=None,
+        help="Optional extra pre-tokenized shard mixed into training (keeps pretrain knowledge alive during SFT)",
+    )
+    parser.add_argument(
+        "--mix-ratio",
+        type=float,
+        default=0.0,
+        help="Fraction of training blocks drawn from --mix-tokens, e.g. 0.1 for 10%%",
+    )
     parser.add_argument("--steps", type=int, default=5000)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--grad-accum", type=int, default=4)
@@ -1034,6 +1124,8 @@ if __name__ == "__main__":
         tokenizer_path=args.tokenizer,
         tokens_path=(args.tokens.split(",") if args.tokens and "," in args.tokens else args.tokens),
         val_tokens_path=args.val_tokens,
+        mix_tokens_path=args.mix_tokens,
+        mix_ratio=args.mix_ratio,
         optim=args.optim,
         use_ema=not args.no_ema,
         grad_checkpoint=args.grad_checkpoint,

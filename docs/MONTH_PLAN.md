@@ -7,12 +7,15 @@ Locked plan. Priorities are ordered: if something slips, cut from the bottom.
 3. **Studio web3d/asset demo** (the wow)
 4. **3D game + extra kits** (stretch)
 
-## Status (updated 2026-12-14, afternoon)
+## Status (updated 2026-12-15)
 
 | Item | State | Evidence |
 |---|---|---|
 | 3B-token Stage-5 corpus | **done** | 13 parts (3.011B tokens), meta + tokenizer + 8.19M-token val on HF |
-| Stage-5 pretraining | **running** | `silk-stage5-pretrain` v4, T4, ~51.5k/107k steps, best val 3.9217 (ppl 50.5) |
+| Stage-5 pretraining | **stopped at best** | step 60,992 restored as base; val 3.92 (48–49k) → 4.17 (71k), train 2.44 — see `docs/STAGE5_DECISION.md` |
+| Best-checkpoint safety | **fixed** | `silk_model_best.pt` written next to the rolling file, `tests/test_train_best_ckpt.py` |
+| SFT pretrain mixing | **done** | `--mix-tokens/--mix-ratio` (10% pretrain blocks per epoch), `tests/test_train_mix.py` |
+| Chat SFT v2 | **launched** | `silk-chat-v2` kernel on account B: 1 epoch, lr 1e-5, 10% mix, fresh repo |
 | Val drift fix | **done** | `--lr-scale 0.6` on the remaining schedule + 120-batch evals (`tests/test_train_lr_scale.py`) |
 | Chat SFT diagnosis | **done** | `docs/CHAT_DIAGNOSIS.md`: base too weak (SFT val 4.01, 1.34 bpb) |
 | Agent harness v1 | **done** | `silk/agent/`, 33 tests green, `--demo` fixes a test |
