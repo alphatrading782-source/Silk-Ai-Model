@@ -71,8 +71,18 @@ and fp16 + GradScaler otherwise (same GradScaler that was already wired up).
   main, step 60,992); old commits untouched.
 - Chat SFT v3 = fresh repo `alphatrading2/silk-300m-chat-v3`, 1 real epoch
   (352 optimizer updates), 10% Stage-5 mix, fp16 on T4. Chat-v2 left as is.
+- Local CPU probe on the chat-v2 weights (5 prompts x 80 tokens, 17-93 s per
+  generation, `imported/chatv2/probe_bos.txt`) confirms **both** with-BOS and
+  no-BOS replies are incoherent — the model was only trained for 22 updates (6%
+  of an epoch), so the BOS bug was real but not the only cause. No-BOS replies
+  were at least fluent scaffolding rather than broken. This makes the corrected
+  full-epoch v3 the deciding test.
+- v3 kernel pushed 17:15 PKT (alphatrading782/silk-chat-v3); monitor until first
+  checkpoint to verify fp16 throughput and save cadence.
 - Re-run the 50-prompt gate without BOS on the v3 result. Expect real
   improvement over the invalid v2 gate, but judge against the base's true
   token budget.
 - Then decide on resuming Stage-5 pretraining with the corrected step
-  accounting / fp16 throughput rather than jumping to a 585M upscale.
+  accounting / fp16 throughput rather than jumping to a 585M upscale. The old
+  hourly Stage-5 automation is **paused** until that decision (its target of
+  107k micro-steps is stale after the step-unit fix).
