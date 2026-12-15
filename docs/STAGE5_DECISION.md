@@ -52,11 +52,10 @@ Measured on the same 60-batch (122,880-token) head slice and CPU fp32:
 | Checkpoint | Head slice | Mid slice (offset 1000) |
 |---|---|---|
 | step 60,992 (recovered, promoted) | **3.9932** | **3.9803** |
-| step 71,360 (old main) | 4.1441 | — |
+| step 71,360 (old main) | 4.1441 | 4.1299 |
 
-Same data, same batch order: the 60,992 weights are 0.15 nats (≈4%) better.
-The mid slice confirms the head slice is not an unusually hard corner of the
-val shard, so the logged upturn is real drift, not a sampling artifact.
+Same data, same batch order: the 60,992 weights are 0.15 nats (≈4%) better on
+both slices, so the logged upturn is real drift, not a sampling artifact.
 
 
 ## Why SFT now
