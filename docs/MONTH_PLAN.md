@@ -15,7 +15,7 @@ Locked plan. Priorities are ordered: if something slips, cut from the bottom.
 | Stage-5 pretraining | **stopped at best** | step 60,992 restored as base; val 3.92 (48–49k) → 4.17 (71k), train 2.44 — see `docs/STAGE5_DECISION.md` |
 | Best-checkpoint safety | **fixed** | `silk_model_best.pt` written next to the rolling file, `tests/test_train_best_ckpt.py` |
 | SFT pretrain mixing | **done** | `--mix-tokens/--mix-ratio` (10% pretrain blocks per epoch), `tests/test_train_mix.py` |
-| Chat SFT v2 | **launched** | `silk-chat-v2` kernel on account B: 1 epoch, lr 1e-5, 10% mix, fresh repo |
+| Chat SFT v2 | **done** | `silk-300m-chat-v2`: 352 steps, best SFT val **3.1985** (1.09 bpb) vs 4.0131 for Stage-4b; gate kernel running |
 | Val drift fix | **done** | `--lr-scale 0.6` on the remaining schedule + 120-batch evals (`tests/test_train_lr_scale.py`) |
 | Chat SFT diagnosis | **done** | `docs/CHAT_DIAGNOSIS.md`: base too weak (SFT val 4.01, 1.34 bpb) |
 | Agent harness v1 | **done** | `silk/agent/`, 33 tests green, `--demo` fixes a test |

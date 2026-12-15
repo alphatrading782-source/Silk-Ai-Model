@@ -44,7 +44,20 @@ The Hub keeps file history. The last checkpoint uploaded *before* the best
 weights were overwritten is commit `58dc6f6` (`silk_model.pt`, step 60,992,
 recorded best val 3.9187 — the EMA-free final eval at 60,512). Those weights are
 downloaded to `imported/recovered/silk_step60512.pt` and promoted to
-`alphatrading2/silk-300m` main, with the old 71,360 commit preserved in history.
+`alphatrading2/silk-300m` main (commit `7327a7b1`), with the old 71,360 commit
+(`ce0b4984`) preserved in history.
+
+Measured on the same 60-batch (122,880-token) head slice and CPU fp32:
+
+| Checkpoint | Head slice | Mid slice (offset 1000) |
+|---|---|---|
+| step 60,992 (recovered, promoted) | **3.9932** | **3.9803** |
+| step 71,360 (old main) | 4.1441 | — |
+
+Same data, same batch order: the 60,992 weights are 0.15 nats (≈4%) better.
+The mid slice confirms the head slice is not an unusually hard corner of the
+val shard, so the logged upturn is real drift, not a sampling artifact.
+
 
 ## Why SFT now
 
@@ -62,6 +75,11 @@ Plan:
    4-gram loops, ≥10/50 simple facts).
 3. If the gate fails, the next lever is the 585M upscale with the same corpus,
    not more steps on the 302M model.
+
+Result (2026-12-15): SFT v2 finished in 352 steps. SFT val **3.1985**
+(ppl 24.5, **1.09 bpb**) versus 4.0131 (ppl 55.3) for Stage-4b — a 0.81-nat
+improvement, and inside the 1.0–1.1 bpb band that `CHAT_DIAGNOSIS.md` says
+coherent short replies need. The 50-prompt gate decides whether that is enough.
 
 Continuing Stage-5 is still possible and non-destructive:
 
