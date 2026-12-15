@@ -83,9 +83,13 @@ def load(ckpt: Path, device: str, tokenizer_path: Path | None = None):
     return model, cfg, tok
 
 
-def answer(model, cfg, tok, prompt: str, *, max_new: int, temp: float, top_k: int, top_p: float, rep: float) -> str:
+def answer(model, cfg, tok, prompt: str, *, max_new: int, temp: float, top_k: int, top_p: float, rep: float, add_bos: bool = False) -> str:
     text = f"User: {prompt.strip()}\nAssistant:"
-    ids = tok.encode(text, add_bos=True)
+    # The Stage-4/5 and smol-smoltalk SFT shards use <|eos|> separators and
+    # never contain <|bos|>: the model's BOS embedding is untrained. Prepending
+    # it puts the model off-distribution at position 0 (it produced word
+    # salad). Only legacy byte-level models (trained with add_bos=True) want it.
+    ids = tok.encode(text, add_bos=add_bos)
     idx = torch.tensor([ids], dtype=torch.long, device=next(model.parameters()).device)
     with torch.inference_mode():
         out = model.generate_tokens(
@@ -118,6 +122,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--top-k", type=int, default=40)
     p.add_argument("--top-p", type=float, default=0.9)
     p.add_argument("--repetition-penalty", type=float, default=1.15)
+    p.add_argument("--add-bos", action="store_true",
+                   help="Prepend <|bos|> (legacy byte-level models only; Stage-4/5 models were trained without BOS)")
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = p.parse_args(argv)
 
@@ -140,6 +146,7 @@ def main(argv: list[str] | None = None) -> int:
             top_k=args.top_k,
             top_p=args.top_p,
             rep=args.repetition_penalty,
+            add_bos=args.add_bos,
         )
         print(reply if reply else "(empty reply)", flush=True)
 

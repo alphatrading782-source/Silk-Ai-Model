@@ -12,10 +12,14 @@ Locked plan. Priorities are ordered: if something slips, cut from the bottom.
 | Item | State | Evidence |
 |---|---|---|
 | 3B-token Stage-5 corpus | **done** | 13 parts (3.011B tokens), meta + tokenizer + 8.19M-token val on HF |
-| Stage-5 pretraining | **stopped at best** | step 60,992 restored as base; val 3.92 (48–49k) → 4.17 (71k), train 2.44 — see `docs/STAGE5_DECISION.md` |
+| Stage-5 pretraining | **paused — accounting bug** | ran 4,460 optimizer updates (146M tokens, not 2.3B): stop decision based on wrong token count; see `docs/TRAINING_ACCOUNTING_FIX.md` |
+| Step accounting (`--steps`) | **fixed** | `train_advanced.py`: steps = optimizer updates (was micro-batches); `tests/test_train_steps.py` |
+| T4 AMP dtype | **fixed** | bf16 only where supported, fp16 + GradScaler on T4 |
+| Inference BOS | **fixed** | corpora have 0 BOS / EOS-separated docs; `chat_local` defaults no BOS (`--add-bos` legacy only) |
 | Best-checkpoint safety | **fixed** | `silk_model_best.pt` written next to the rolling file, `tests/test_train_best_ckpt.py` |
 | SFT pretrain mixing | **done** | `--mix-tokens/--mix-ratio` (10% pretrain blocks per epoch), `tests/test_train_mix.py` |
-| Chat SFT v2 | **done** | `silk-300m-chat-v2`: 352 steps, best SFT val **3.1985** (1.09 bpb) vs 4.0131 for Stage-4b; gate kernel running |
+| Chat SFT v2 / gate | **invalid measurement** | 352 micro = 22 updates (6% epoch) + untrained BOS at inference; gate incoherent; left untouched |
+| Chat SFT v3 | **launching** | `silk-300m-chat-v3`: 1 real epoch (352 optimizer updates), 10% mix, fp16 on T4 |
 | Val drift fix | **done** | `--lr-scale 0.6` on the remaining schedule + 120-batch evals (`tests/test_train_lr_scale.py`) |
 | Chat SFT diagnosis | **done** | `docs/CHAT_DIAGNOSIS.md`: base too weak (SFT val 4.01, 1.34 bpb) |
 | Agent harness v1 | **done** | `silk/agent/`, 33 tests green, `--demo` fixes a test |

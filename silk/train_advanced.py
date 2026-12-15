@@ -288,6 +288,24 @@ def _create_memmap_dataloaders(
 
 
 # ═══════════════════════════════════════════════════════════════════════
+# AMP DTYPE
+# ═══════════════════════════════════════════════════════════════════════
+
+def _amp_dtype(device: torch.device) -> torch.dtype:
+    """bf16 where tensor cores support it, fp16 otherwise (Turing/Volta T4, P100).
+
+    Kaggle T4s (SM 7.5) have no native bf16 tensor-core path, so autocasting to
+    bfloat16 there silently falls back to slow emulation. fp16 + GradScaler is
+    the fast supported path on those GPUs.
+    """
+    if device.type == "cuda":
+        supported = getattr(torch.cuda, "is_bf16_supported", lambda: False)()
+        if supported:
+            return torch.bfloat16
+    return torch.float16
+
+
+# ═══════════════════════════════════════════════════════════════════════
 # LR SCHEDULES
 # ═══════════════════════════════════════════════════════════════════════
 
@@ -376,6 +394,10 @@ class TrainState:
     train_loss_history: List[float] = field(default_factory=list)
     val_loss_history: List[float] = field(default_factory=list)
     lr_history: List[float] = field(default_factory=list)
+    # "optimizer": step counts optimizer updates (one per grad_accum micro-batches).
+    # Checkpoints written before 2026-12-15 lack this key and counted micro-batches;
+    # see the conversion on resume.
+    step_unit: str = "optimizer"
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -469,11 +491,16 @@ def train_silk_model_advanced(
 
     print(f"[Config] Device: {device}")
     print(f"[Config] Preset: {preset}")
-    print(f"[Config] Steps: {steps}, Batch: {batch_size}, GradAccum: {grad_accum_steps}")
+    print(
+        f"[Config] Steps: {steps} optimizer steps (Batch {batch_size} x GradAccum "
+        f"{grad_accum_steps} x Block {block_size or 'preset'}; "
+        f"{batch_size * grad_accum_steps} micro-batches per step)"
+    )
     print(f"[Config] LR: {lr}, MinLR: {min_lr}, Warmup: {warmup_steps}")
     if lr_scale != 1.0:
         print(f"[Config] LR scale: {lr_scale} (applied to LR and MinLR)")
-    print(f"[Config] EMA decay: {ema_decay}, AMP: {use_amp and device == 'cuda'}")
+    amp_dtype = _amp_dtype(device_obj)
+    print(f"[Config] EMA decay: {ema_decay}, AMP: {use_amp and device == 'cuda'} ({amp_dtype})")
 
     # Optional off-machine backup of checkpoints
     backup = HFBackup(hf_repo, token=hf_token) if hf_repo else None
@@ -620,7 +647,12 @@ def train_silk_model_advanced(
     # AMP scaler
     scaler = GradScaler(enabled=(use_amp and device == "cuda"))
     if payload is not None and "scaler" in payload:
-        scaler.load_state_dict(payload["scaler"])
+        try:
+            scaler.load_state_dict(payload["scaler"])
+        except (RuntimeError, ValueError):
+            # Compact checkpoints don't carry a scaler; a bf16->fp16 change makes
+            # the old scaling factor irrelevant anyway.
+            pass
 
     # Data loaders
     if tokens_path:
@@ -642,7 +674,20 @@ def train_silk_model_advanced(
     start_step = 0
 
     if payload is not None:
-        state = TrainState.from_dict(payload["train_state"])
+        raw_state = payload["train_state"]
+        legacy_units = "step_unit" not in raw_state
+        state = TrainState.from_dict(raw_state)
+        if legacy_units:
+            # Before 2026-12-15 the loop counted micro-batches: `--steps 107000`
+            # with grad_accum 16 performed only 6,687 optimizer updates. Recover
+            # the real number of updates from the history (one entry per update).
+            real_steps = len(state.train_loss_history)
+            print(
+                f"[Resume] Legacy checkpoint: step {state.step:,} was micro-batches; "
+                f"treating it as {real_steps:,} optimizer steps"
+            )
+            state.step = real_steps
+        state.step_unit = "optimizer"
         start_step = state.step
         if reset_best or state.data_fingerprint != corpus_fp:
             state.best_val_loss = float("inf")
@@ -655,13 +700,29 @@ def train_silk_model_advanced(
 
     state.data_fingerprint = corpus_fp
 
-    # Training loop
+    # Training loop.
+    #
+    # One `step` is one OPTIMIZER update, built from grad_accum_steps
+    # micro-batches. `--steps S` therefore always means S updates —
+    # S * batch_size * grad_accum_steps * block_size tokens — no matter how
+    # the gradient accumulation is configured. (Before 2026-12-15 the loop
+    # counted micro-batches, so every Kaggle kernel asking for N steps with
+    # grad_accum 16 silently ran N/16 updates: the Stage-5 "3.0B token" run
+    # actually consumed 146M tokens and the 352-step SFT only 6% of one epoch.)
     model.train()
     train_iter = iter(train_loader)
-    accum_loss = 0.0
     tokens_seen = 0
     step_start_time = time.time()
     run_start_time = time.time()
+
+    def _next_micro_batch():
+        nonlocal train_iter
+        try:
+            return next(train_iter)
+        except StopIteration:
+            train_iter = iter(train_loader)
+            state.epoch += 1
+            return next(train_iter)
 
     for step in range(start_step + 1, steps + 1):
         # Wall-clock guard: notebook hosts hard-kill long sessions, so stop
@@ -673,18 +734,7 @@ def train_silk_model_advanced(
             )
             break
 
-        # Get batch
-        try:
-            xb, yb = next(train_iter)
-        except StopIteration:
-            train_iter = iter(train_loader)
-            xb, yb = next(train_iter)
-            state.epoch += 1
-
-        xb = xb.to(device_obj, non_blocking=True)
-        yb = yb.to(device_obj, non_blocking=True)
-
-        # LR schedule
+        # LR schedule (optimizer steps)
         if lr_schedule == "wsd":
             cur_lr = _wsd_lr(step, steps, lr, min_lr, warmup_steps, stable_steps)
         else:
@@ -692,35 +742,40 @@ def train_silk_model_advanced(
         for group in optimizer.param_groups:
             group["lr"] = cur_lr
 
-        # Forward + backward with AMP
-        with autocast(device_type=device, dtype=torch.bfloat16, enabled=(use_amp and device == "cuda")):
-            _, loss = model(xb, yb)
-            assert loss is not None
-            loss = loss / grad_accum_steps
+        # Gradient accumulation: grad_accum_steps micro-batches per update
+        accum_loss = 0.0
+        micro_tokens = 0
+        for _ in range(grad_accum_steps):
+            xb, yb = _next_micro_batch()
+            xb = xb.to(device_obj, non_blocking=True)
+            yb = yb.to(device_obj, non_blocking=True)
+            micro_tokens += xb.numel()
 
-        scaler.scale(loss).backward()
-        accum_loss += float(loss.item())
+            with autocast(device_type=device, dtype=amp_dtype, enabled=(use_amp and device == "cuda")):
+                _, loss = model(xb, yb)
+                assert loss is not None
+                loss = loss / grad_accum_steps
 
-        # Gradient accumulation step
-        if step % grad_accum_steps == 0:
-            scaler.unscale_(optimizer)
-            torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
-            scaler.step(optimizer)
-            scaler.update()
-            optimizer.zero_grad(set_to_none=True)
+            scaler.scale(loss).backward()
+            accum_loss += float(loss.item())
 
-            # EMA update
-            if ema is not None:
-                ema.update(model)
+        scaler.unscale_(optimizer)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+        scaler.step(optimizer)
+        scaler.update()
+        optimizer.zero_grad(set_to_none=True)
 
-            state.step = step
-            state.train_loss_history.append(accum_loss)
-            state.lr_history.append(cur_lr)
-            tokens_seen += xb.numel() * grad_accum_steps
-            accum_loss = 0.0
+        # EMA update
+        if ema is not None:
+            ema.update(model)
+
+        state.step = step
+        state.train_loss_history.append(accum_loss)
+        state.lr_history.append(cur_lr)
+        tokens_seen += micro_tokens
 
         # Logging
-        if step % log_every == 0 and state.train_loss_history:
+        if step % log_every == 0:
             elapsed = time.time() - step_start_time
             toks_per_sec = tokens_seen / elapsed if elapsed > 0 else 0
             print(
@@ -830,7 +885,7 @@ def _evaluate(
             xb = xb.to(device, non_blocking=True)
             yb = yb.to(device, non_blocking=True)
 
-            with autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(use_amp and device.type == "cuda")):
+            with autocast(device_type=device.type, dtype=_amp_dtype(device), enabled=(use_amp and device.type == "cuda")):
                 _, loss = model(xb, yb)
                 assert loss is not None
 
@@ -1019,7 +1074,12 @@ if __name__ == "__main__":
         default=0.0,
         help="Fraction of training blocks drawn from --mix-tokens, e.g. 0.1 for 10%%",
     )
-    parser.add_argument("--steps", type=int, default=5000)
+    parser.add_argument(
+        "--steps",
+        type=int,
+        default=5000,
+        help="Optimizer updates (each = grad-accum micro-batches); tokens = steps*batch*grad-accum*block",
+    )
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--grad-accum", type=int, default=4)
     parser.add_argument("--block-size", type=int, default=None)

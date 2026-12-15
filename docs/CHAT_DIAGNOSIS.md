@@ -63,3 +63,20 @@ Convert the best SFT loss to bits per byte at the corpus ratio
 The month plan already trains Stage 5 before chat v2. This diagnosis explains
 *why* that order was right: the Stage-4 base was never strong enough for SFT to
 help. No SFT hyperparameter would have saved it.
+
+## Update 2026-12-15: the 1.1-bpb target was met on paper and the model still failed
+
+Chat SFT v2 reported SFT val 3.1985 (1.09 bpb at 4.231 chars/token) yet its
+50-prompt gate produced fluent-looking, incoherent replies (0/15 facts, almost
+none on topic). Three findings override the target logic above:
+
+- The val loss is dominated by template scaffolding ("User:", "Here is...");
+  average bits/token on this corpus did not imply answer accuracy.
+- SFT v2's 352 "steps" were 22 optimizer updates (6% of one epoch) because
+  `--steps` counted micro-batches; the base had also seen only ~125M tokens,
+  not 3.5B. So neither the base nor the SFT was trained as planned.
+- The gate prepended an untrained `<|bos|>` token (corpora are EOS-separated,
+  zero BOS). That poisoned inference on its own.
+
+See `docs/TRAINING_ACCOUNTING_FIX.md`. The "coherent needs ~1.0–1.1 bpb" rule of
+thumb should not be used as a pass condition on its own; use the 50-prompt gate.
